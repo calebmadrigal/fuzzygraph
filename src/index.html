@@ -25,6 +25,17 @@
             margin-top: 10px;
         }
 
+        .color-range-field output { float: right; font-variant-numeric: tabular-nums; font-weight: 400; }
+        input.color-range { appearance: none; width: 100%; height: 6px; display: block; margin-top: 14px; margin-bottom: 18px; background: #e5e7eb; padding: 0; border: 0; border-radius: 4px; }
+        input.color-range::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; background: #1f2937; border: 0; border-radius: 0; cursor: pointer; }
+        input.color-range::-moz-range-thumb { width: 16px; height: 16px; background: #1f2937; border: 0; border-radius: 0; cursor: pointer; }
+        input.color-range:focus-visible { outline: 2px solid #3b82f6; outline-offset: 5px; }
+        #equationButtons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+        .equation-key { min-height: 36px; padding: 6px 4px; color: #1f2937; background: #f9fafb; border: 1px solid #9ca3af; border-radius: 4px; box-shadow: 0 1px 2px #0001; font: 16px ui-monospace, monospace; cursor: pointer; }
+        .equation-key:hover { background: #e5e7eb; border-color: #6b7280; }
+        .equation-key:active { background: #d1d5db; }
+        .equation-key:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+
         #mainCanvas {
             touch-action: none;
             /* Prevents default touch behaviors like scrolling to allow pan. */
@@ -372,6 +383,16 @@
                         +
                         </button>
                     </div>
+                    <div id="equationButtons" role="group" aria-label="Quick math functions">
+                        <button type="button" class="equation-key" data-insert="x" aria-label="Insert x">x</button>
+                        <button type="button" class="equation-key" data-insert="y" aria-label="Insert y">y</button>
+                        <button type="button" class="equation-key" data-append="^2" aria-label="Square">x<sup>2</sup></button>
+                        <button type="button" class="equation-key" data-append="^()" data-caret-offset="-1" aria-label="Power">x<sup>()</sup></button>
+                        <button type="button" class="equation-key" data-wrap-start="sqrt(" data-wrap-end=")" aria-label="Square root">√</button>
+                        <button type="button" class="equation-key" data-insert="*" aria-label="Multiply">×</button>
+                        <button type="button" class="equation-key" data-insert="/" aria-label="Divide">÷</button>
+                        <button type="button" class="equation-key" data-insert="=" aria-label="Equals">=</button>
+                    </div>
 
                 </div>
 
@@ -649,51 +670,27 @@
                     </div>
 
                     <!-- Hue Shift -->
-                    <div class="mt-2">
+                    <div class="mt-2 color-range-field">
                         <label for="hueShiftInput" class="block text-sm font-medium text-gray-600">
-                            Hue Shift (degrees)
+                            Hue Shift (degrees)<output id="hueShiftDisplay" for="hueShiftInput">0</output>
                         </label>
-                        <input
-                            type="number"
-                            id="hueShiftInput"
-                            name="hueShiftInput"
-                            min="-180"
-                            max="180"
-                            step="1"
-                            class="no-spinner w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
+                        <input type="range" id="hueShiftInput" name="hueShiftInput" min="-360" max="360" step="1" value="0" class="color-range">
                     </div>
 
                     <!-- Saturation Adjustment -->
-                    <div class="mt-2">
+                    <div class="mt-2 color-range-field">
                         <label for="saturationAdjustInput" class="block text-sm font-medium text-gray-600">
-                            Saturation (% change)
+                            Saturation (% change)<output id="saturationAdjustDisplay" for="saturationAdjustInput">0</output>
                         </label>
-                        <input
-                            type="number"
-                            id="saturationAdjustInput"
-                            name="saturationAdjustInput"
-                            min="-100"
-                            max="100"
-                            step="1"
-                            class="no-spinner w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
+                        <input type="range" id="saturationAdjustInput" name="saturationAdjustInput" min="-100" max="100" step="1" value="0" class="color-range">
                     </div>
 
                     <!-- Luminosity Adjustment -->
-                    <div class="mt-2">
+                    <div class="mt-2 color-range-field">
                         <label for="luminosityAdjustInput" class="block text-sm font-medium text-gray-600">
-                            Luminosity (% change)
+                            Luminosity (% change)<output id="luminosityAdjustDisplay" for="luminosityAdjustInput">0</output>
                         </label>
-                        <input
-                            type="number"
-                            id="luminosityAdjustInput"
-                            name="luminosityAdjustInput"
-                            min="-100"
-                            max="100"
-                            step="1"
-                            class="no-spinner w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
+                        <input type="range" id="luminosityAdjustInput" name="luminosityAdjustInput" min="-100" max="100" step="1" value="0" class="color-range">
                     </div>
                 </div>
 
@@ -1042,7 +1039,7 @@
                 &times;
             </button>
 
-            <h2 class="text-xl font-semibold mb-4">FuzzyGraph v4.6.2</h2>
+            <h2 class="text-xl font-semibold mb-4">FuzzyGraph v4.6.3</h2>
             <p>FuzzyGraph is the world's first <a href="https://en.wikipedia.org/wiki/Fuzzy_logic" class="underline transition-colors duration-200">fuzzy</a> (non-binary) graphing calculator. FuzzyGraph is also free and <a href="https://github.com/calebmadrigal/fuzzygraph" class="underline transition-colors duration-200">open-source</a>.</p>
             <br />
             <p>Conventional graphing apps show where the LEFT and RIGHT side of the equation are EXACTLY equal. By
@@ -2021,7 +2018,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'FuzzyGraph_v4.6.2.html';
+            a.download = 'FuzzyGraph_v4.6.3.html';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -2545,16 +2542,19 @@
 
         hueShiftDegrees.subscribe((hueVal) => {
             document.getElementById('hueShiftInput').value = hueVal;
+            document.getElementById('hueShiftDisplay').textContent = hueVal;
             scheduleRepaint();
         });
 
         saturationPercent.subscribe((satVal) => {
             document.getElementById('saturationAdjustInput').value = satVal;
+            document.getElementById('saturationAdjustDisplay').textContent = satVal;
             scheduleRepaint();
         });
 
         luminosityPercent.subscribe((lumVal) => {
             document.getElementById('luminosityAdjustInput').value = lumVal;
+            document.getElementById('luminosityAdjustDisplay').textContent = lumVal;
             scheduleRepaint();
         });
 
@@ -3548,28 +3548,45 @@
     });
 
     // Insert logic
-    function insertOrWrap({ insert, wrapStart, wrapEnd }) {
+    function insertOrWrap({ insert, wrapStart, wrapEnd, append, caretOffset = 0, placeholder = ' ' }) {
         const start = ta.selectionStart ?? 0;
         const end = ta.selectionEnd ?? 0;
         const hasSelection = start !== end;
-        let before = ta.value.slice(0, start);
-        let selected = ta.value.slice(start, end);
-        let after = ta.value.slice(end);
+        const selected = ta.value.slice(start, end);
+        let text, cursorPos;
 
-        if (wrapStart != null && wrapEnd != null) {
-        const content = hasSelection ? selected : ' ';
-        ta.value = before + wrapStart + content + wrapEnd + after;
-        const cursorPos = before.length + wrapStart.length + (hasSelection ? content.length : 1);
-        ta.focus();
-        ta.setSelectionRange(cursorPos, cursorPos);
+        if (append != null) {
+            text = (hasSelection ? `(${selected})` : '') + append;
+            cursorPos = start + text.length + caretOffset;
+        } else if (wrapStart != null && wrapEnd != null) {
+            const content = hasSelection ? selected : placeholder;
+            text = wrapStart + content + wrapEnd;
+            cursorPos = start + wrapStart.length + content.length;
         } else if (insert != null) {
-        ta.value = before + insert + after;
-        const cursorPos = before.length + insert.length;
+            text = insert;
+            cursorPos = start + text.length + caretOffset;
+        } else {
+            return;
+        }
+
+        ta.setRangeText(text, start, end, 'end');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
         ta.focus();
         ta.setSelectionRange(cursorPos, cursorPos);
-        }
-        ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
+
+    document.getElementById('equationButtons').addEventListener('click', (e) => {
+        const b = e.target.closest('.equation-key');
+        if (!b) return;
+        insertOrWrap({
+            insert: b.getAttribute('data-insert'),
+            wrapStart: b.getAttribute('data-wrap-start'),
+            wrapEnd: b.getAttribute('data-wrap-end'),
+            append: b.getAttribute('data-append'),
+            caretOffset: Number(b.getAttribute('data-caret-offset')) || 0,
+            placeholder: ''
+        });
+    });
 
     grid.addEventListener('click', (e) => {
         const b = e.target.closest('.fn');
