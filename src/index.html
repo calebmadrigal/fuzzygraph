@@ -15,6 +15,16 @@
               overscroll-behavior: none;    /* stop pull-to-refresh/bounce */
         }
 
+        a { color: #df33e0; }
+
+        #colorPreview {
+            display: block;
+            width: 100%;
+            height: 10px;
+            border-radius: 3px;
+            margin-top: 10px;
+        }
+
         #mainCanvas {
             touch-action: none;
             /* Prevents default touch behaviors like scrolling to allow pan. */
@@ -562,6 +572,8 @@
                         </div>
                     </div>
 
+                    <canvas id="colorPreview" width="256" height="10" role="img" aria-label="Color map preview"></canvas>
+
                     <!-- Reverse Color Switch -->
                     <div class="flex items-center justify-between mt-4">
                         <span class="text-sm font-medium text-gray-700">Reverse Color</span>
@@ -685,9 +697,9 @@
                     </div>
                 </div>
 
-                <div class="mt-16 text-center flex flex-col justify-end">
+                <div class="mt-8 text-center flex flex-col justify-end">
                     <span>≈ Built by <a href="https://gods.art"
-                            class="text-cyan-500 underline hover:text-cyan-300 underline transition-colors duration-200">
+                            class="underline transition-colors duration-200">
                             Caleb Madrigal
                         </a>
                         ≈</span>
@@ -1030,8 +1042,8 @@
                 &times;
             </button>
 
-            <h2 class="text-xl font-semibold mb-4">FuzzyGraph v4.6.1</h2>
-            <p>FuzzyGraph is the world's first <a href="https://en.wikipedia.org/wiki/Fuzzy_logic" class="text-cyan-500 underline hover:text-cyan-300 underline transition-colors duration-200">fuzzy</a> (non-binary) graphing calculator. FuzzyGraph is also free and <a href="https://github.com/calebmadrigal/fuzzygraph" class="text-cyan-500 underline hover:text-cyan-300 underline transition-colors duration-200">open-source</a>.</p>
+            <h2 class="text-xl font-semibold mb-4">FuzzyGraph v4.6.2</h2>
+            <p>FuzzyGraph is the world's first <a href="https://en.wikipedia.org/wiki/Fuzzy_logic" class="underline transition-colors duration-200">fuzzy</a> (non-binary) graphing calculator. FuzzyGraph is also free and <a href="https://github.com/calebmadrigal/fuzzygraph" class="underline transition-colors duration-200">open-source</a>.</p>
             <br />
             <p>Conventional graphing apps show where the LEFT and RIGHT side of the equation are EXACTLY equal. By
                 comparison, FuzzyGraph shows the error gradient of the equation. Instead of collapsing the evaluation
@@ -1041,10 +1053,10 @@
             <br />
             <p>Another way to think about it is this: fuzzy graphs are graphs of approximate equations (≈).</p>
             <br />
-            <p>Here is a <a href="https://www.youtube.com/watch?v=DsOyp3-8dug&t=1s" class="text-cyan-500 underline hover:text-cyan-300 underline transition-colors duration-200">video intro to FuzzyGraph</a>.</p>
+            <p>Here is a <a href="https://www.youtube.com/watch?v=DsOyp3-8dug&t=1s" class="underline transition-colors duration-200">video intro to FuzzyGraph</a>.</p>
             <br />
             <p class="text-right">Project by math artist <a href="https://gods.art"
-                    class="text-cyan-500 underline hover:text-cyan-300 underline transition-colors duration-200">Caleb Madrigal</a>.</p>
+                    class="underline transition-colors duration-200">Caleb Madrigal</a>.</p>
         </div>
     </div>
 
@@ -1066,7 +1078,7 @@
                 <div>
                     <p>Equations must have an <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">=</span> sign, and can use variables <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">x</span>  and <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">y</span>. For example: <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">y = x^2</span>.</p>
                     <br />
-                    <a class="text-cyan-500 underline hover:text-cyan-300 underline transition-colors duration-200"
+                    <a class="underline transition-colors duration-200"
                        href="https://fuzzygraph.com/examples.html">View Examples</a>
                 </div>
             </div>
@@ -1700,7 +1712,7 @@
         import { math } from "mathjs";
         import { atom, map } from "nanostores";
         //import { evaluate_cmap, data as js_colormaps_data } from "./js/js-colormaps";
-        import { matplotlibColorData } from "./js/ga_color.js";
+        import { matplotlibColorData, getMatplotlibColormap } from "./js/ga_color.js";
         import {
             parseEquationString,
             displayGraph,
@@ -1722,7 +1734,7 @@
 
         const version = '4';
         const yHeightAtZoom1 = 6;
-        const defaultMaxOverride = 5;
+        const defaultMaxOverride = '';
 
         const equation = atom('y ≈ x^2 - 1');
         const max_iterations = atom(1000);
@@ -2009,7 +2021,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'FuzzyGraph_v4.6.1.html';
+            a.download = 'FuzzyGraph_v4.6.2.html';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -3165,6 +3177,35 @@
             invertColor.set(!invertColor.get());
             scheduleRepaint();
         });
+
+        // Show the same normalized color ramp used by the graph renderer.
+        let colorPreviewKey = '';
+        function updateColorPreview() {
+            const key = JSON.stringify([
+                colorMap.get(), reverseColor.get(), invertColor.get(),
+                colorStart.get(), colorCycles.get(), hueShiftDegrees.get(),
+                saturationPercent.get(), luminosityPercent.get()
+            ]);
+            if (key === colorPreviewKey) return;
+
+            const canvas = document.getElementById('colorPreview');
+            const ctx = canvas.getContext('2d');
+            const color = getMatplotlibColormap(
+                0, 1, colorMap.get(), reverseColor.get(), invertColor.get(),
+                colorCycles.get(), colorStart.get(), 1, hueShiftDegrees.get(),
+                saturationPercent.get(), luminosityPercent.get()
+            );
+            for (let x = 0; x < canvas.width; x++) {
+                ctx.fillStyle = `rgb(${color(x / (canvas.width - 1)).join(',')})`;
+                ctx.fillRect(x, 0, 1, canvas.height);
+            }
+            colorPreviewKey = key;
+        }
+
+        for (const setting of [colorMap, reverseColor, invertColor, colorStart, colorCycles,
+            hueShiftDegrees, saturationPercent, luminosityPercent]) {
+            setting.subscribe(updateColorPreview);
+        }
 
         // CONTROL PANEL / Color Map Help
         showColorMapHelpModal.listen((visible) => { document.getElementById('colorMapHelpModal').classList.toggle('hidden', !visible); });
