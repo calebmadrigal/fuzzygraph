@@ -36,6 +36,16 @@
         .equation-key:active { background: #d1d5db; }
         .equation-key:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
 
+        #fullscreenButton[aria-pressed="false"] #exitFullscreenIcon,
+        #fullscreenButton[aria-pressed="true"] #enterFullscreenIcon { display: none; }
+        body.fullscreen-mode header,
+        body.fullscreen-mode #controlPanel,
+        body.fullscreen-mode #mobileShowControlPanelButton,
+        body.fullscreen-mode #openControlPanelButton { display: none !important; visibility: hidden; }
+        body.fullscreen-mode #appLayout { top: 0; }
+        body.fullscreen-mode #overCanvasControls { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0 !important; transition: none; }
+        body.fullscreen-mode #mainCanvas { height: 100% !important; }
+
         #mainCanvas {
             touch-action: none;
             /* Prevents default touch behaviors like scrolling to allow pan. */
@@ -251,10 +261,10 @@
 
     <!-- Main Container -->
     <!-- <div class="flex flex-col md:flex-row pt-16 bg-gray-300"> -->
-    <div class="fixed inset-x-0 top-16 bottom-0 flex flex-col md:flex-row bg-gray-300">
+    <div id="appLayout" class="fixed inset-x-0 top-16 bottom-0 flex flex-col md:flex-row bg-gray-300">
         <!-- Main Content -->
         <main id="overCanvasControls" class="flex-1 order-1 md:order-2 transition-all duration-300 relative">
-            <div class="absolute top-4 right-4 z-10 flex flex-col gap-0.5">
+            <div id="viewButtons" class="absolute top-4 right-4 z-10 flex flex-col gap-0.5">
                 <button id="zoomInButton"
                     class="p-1.5 bg-gray-800 bg-opacity-75 hover:bg-opacity-100 text-white rounded-t-lg shadow-lg transition-colors duration-200">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -286,6 +296,15 @@
                     </svg>
                 </button>
 
+                <button id="fullscreenButton" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-controls="overCanvasControls" aria-pressed="false"
+                    class="p-1.5 bg-gray-800 bg-opacity-75 hover:bg-opacity-100 text-white rounded-lg shadow-lg transition-colors duration-200 flex items-center justify-center mt-2">
+                    <svg id="enterFullscreenIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <svg id="exitFullscreenIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </button>
             </div>
             <!-- Sidebar Show Button (Desktop) -->
             <button id="openControlPanelButton"
@@ -1039,7 +1058,7 @@
                 &times;
             </button>
 
-            <h2 class="text-xl font-semibold mb-4">FuzzyGraph v4.6.3</h2>
+            <h2 class="text-xl font-semibold mb-4">FuzzyGraph v4.6.4</h2>
             <p>FuzzyGraph is the world's first <a href="https://en.wikipedia.org/wiki/Fuzzy_logic" class="underline transition-colors duration-200">fuzzy</a> (non-binary) graphing calculator. FuzzyGraph is also free and <a href="https://github.com/calebmadrigal/fuzzygraph" class="underline transition-colors duration-200">open-source</a>.</p>
             <br />
             <p>Conventional graphing apps show where the LEFT and RIGHT side of the equation are EXACTLY equal. By
@@ -1102,6 +1121,9 @@
                     <br />
                     <h3 class="font-bold">Show Axes</h3>
                     <p>Turns the X and Y Axes on or off</p>
+                    <br />
+                    <h3 class="font-bold">Fullscreen</h3>
+                    <p>The fullscreen button below the view controls hides the sidebar and top bar. Press Escape or click the button again to exit. Your previous sidebar layout is restored.</p>
                 </div>
             </div>
         </div>
@@ -2018,7 +2040,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'FuzzyGraph_v4.6.3.html';
+            a.download = 'FuzzyGraph_v4.6.4.html';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -2851,6 +2873,7 @@
                 showMandelbrotModal.set(false);
                 showJuliaModal.set(false);
                 closePopover();
+                if (document.body.classList.contains('fullscreen-mode')) exitFullscreen();
             }
         });
 
@@ -2976,6 +2999,57 @@
         document.getElementById('mobileShowControlPanelButton').addEventListener('click', () => { sidebarOpen.set(true); });
         document.getElementById('openControlPanelButton').addEventListener('click', () => { sidebarOpen.set(true); });
         document.getElementById('hideControlPanelButton').addEventListener('click', () => { sidebarOpen.set(false); });
+
+        // Fullscreen hides the chrome without changing the saved sidebar state.
+        let fullscreenRequested = false;
+        const fullscreenButton = document.getElementById('fullscreenButton');
+        function setFullscreenLayout(active) {
+            const changed = document.body.classList.contains('fullscreen-mode') !== active;
+            document.body.classList.toggle('fullscreen-mode', active);
+            fullscreenButton.setAttribute('aria-pressed', String(active));
+            fullscreenButton.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+            fullscreenButton.title = active ? 'Exit fullscreen (Esc)' : 'Enter fullscreen';
+            if (active) {
+                mobileMenuOpen.set(false);
+                closePopover();
+            }
+            if (changed) {
+                if (!document.querySelector('[id$="Modal"]:not(.hidden)')) fullscreenButton.focus({ preventScroll: true });
+                requestAnimationFrame(resizeCanvas);
+            }
+        }
+        async function exitFullscreen() {
+            fullscreenRequested = false;
+            setFullscreenLayout(false);
+            if (document.fullscreenElement === document.documentElement) {
+                try { await document.exitFullscreen(); }
+                catch {
+                    fullscreenRequested = document.fullscreenElement === document.documentElement;
+                    setFullscreenLayout(fullscreenRequested);
+                }
+            }
+        }
+        async function enterFullscreen() {
+            fullscreenRequested = true;
+            setFullscreenLayout(true);
+            try {
+                if (document.documentElement.requestFullscreen && document.fullscreenEnabled !== false) {
+                    await document.documentElement.requestFullscreen();
+                    if (!fullscreenRequested) await exitFullscreen();
+                }
+            } catch {} // Keep the full-window layout if native fullscreen is unavailable.
+        }
+        fullscreenButton.addEventListener('click', () => {
+            if (document.body.classList.contains('fullscreen-mode')) exitFullscreen(); else enterFullscreen();
+        });
+        document.addEventListener('fullscreenchange', () => {
+            if (document.fullscreenElement === document.documentElement) {
+                if (fullscreenRequested) setFullscreenLayout(true); else exitFullscreen();
+            } else {
+                fullscreenRequested = false;
+                setFullscreenLayout(false);
+            }
+        });
 
         // CONTROL PANEL / Equation
         const equationModalTextarea = document.getElementById('equationModalTextarea');
