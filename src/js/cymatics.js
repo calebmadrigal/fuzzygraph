@@ -38,6 +38,29 @@ export function sine(point, amplitude, frequency, phase = 0) {
     );
 }
 
+function waveAngle({ x, y }, frequency, phase) {
+    return `${frequency} * 2 * pi * ((x-(${x}))^2 + (y-(${y}))^2)^(1/2) + ${phase}`;
+}
+
+const waveformExpressions = {
+    sinc,
+    sine,
+    square(point, amplitude, frequency, phase) {
+        const angle = waveAngle(point, frequency, phase);
+        return `${amplitude} * (2 * largerEq(sin(${angle}), 0) - 1)`;
+    },
+    sawtooth(point, amplitude, frequency, phase) {
+        const angle = waveAngle(point, frequency, phase);
+        return `${amplitude} * (2 * mod((${angle}) / (2 * pi) + 0.5, 1) - 1)`;
+    },
+    triangle(point, amplitude, frequency, phase) {
+        const angle = waveAngle(point, frequency, phase);
+        return `${amplitude} * 2 / pi * asin(sin(${angle}))`;
+    }
+};
+
+export const CYMATICS_WAVEFORMS = Object.keys(waveformExpressions);
+
 export function cymatics_equation_generator(
     numPoints,
     distance,
@@ -48,11 +71,11 @@ export function cymatics_equation_generator(
     rotateRadians = 0,
     waveform = 'sinc'
 ) {
-    // Both waveforms use cycles per coordinate unit and phase in radians.
-    if (waveform !== 'sinc' && waveform !== 'sine') {
-        throw new Error(`Unknown waveform: ${waveform}. Expected sinc or sine.`);
+    // The waveforms use cycles per coordinate unit and phase in radians.
+    if (!Object.hasOwn(waveformExpressions, waveform)) {
+        throw new Error(`Unknown waveform: ${waveform}.`);
     }
-    const resonatorExpression = waveform === 'sine' ? sine : sinc;
+    const resonatorExpression = waveformExpressions[waveform];
     const resonatorPoints = uniformly_distributed_points(
         numPoints,
         distance,

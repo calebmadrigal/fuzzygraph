@@ -46,3 +46,67 @@ In the save modal, add a Save As dropdown (like in cymatics.art) which has 2 opt
 
 In the equation settings modal, add a smoothing option that smooths out the equation (like the Smooth slider in cymatics.art).
 
+
+## Prompt 5 (2026-12-09)
+
+Make the weight param be a text area that takes floats instead of a slider.
+
+In the equation settings modal, make the equation area only expand to the size of the equation (don't default to so large a text area). But keep it as a text area - default to 2 lines.
+
+
+## Prompt 6 (2026-12-09)
+
+Add animation. This should work where if a user types a variable name (other than x, y, r, and t) into an equation, that creates a slider that allows that constant to be adjusted. The slider should default to sensible defaults for a min and max, and clicking on the min or max should allow the user to type in exact values. The slider should appear below the equation. There should also be a Play/Pause button to the left of the slider, as well as a Settings icon below it. The settings should allow 2 modes: ping pong and repeat. Ping pong should move the value from the min to the max and back, whereas the repeat should start at the min value, go to the max, and then repeat the loop back at the min again.
+
+Also make it where the FuzzyGraph logo at the top is a hyperlink to fuzzygraph.com.
+
+
+## Prompt 7 (2026-12-09)
+
+Add an Animate section below the Controls section (and rename the Controls to View Controls). The animate section should list all animations (including those set in the Equations constant sliders), and it should allow the user to animate other various settings: Color start, hue shift, saturation, luminosity, zoom, rotation, min override, max override, and fuzzy level. If one is defined, it should have similar animation controls as those in the equations section. Make it default to sensible min and max values (which are editable), and allow ping pong and repeat modes. All animations should also have a steps  and speed settings.
+
+Make the color map dropdown be wider to match the other controls in the now wider sidebar (so it lines up).
+
+Also change it where all sliders show the value with a dotted underline that can be clicked to enter an exact value (like in cymatics.art).
+
+Also add  Video as a Save As option in the save dialog. This should have the same kind of controls as the Video save in cymatics.art.
+
+
+## Prompt 8 (2026-12-09)
+
+Move the fuzzy level value to the right (to match the other slider value positioning).
+
+Also, in the animation Playback types, add Reverse Repeat as an option (which moves from max to min).
+
+
+## Prompt 9 (2026-12-09)
+
+Make it where, if a variable is used in more than one equation (like p being used in multiple equations), when that variable is animated, it should apply to all equations. Also, in the Digital Cymatics Equation Generator, make it where the params frequency, amplitude, and phase can be assigned a variable (instead of an exact value). When that happens, once the equation is inserted, a variable animation will appear below that equation (as happens in other equations). If multiple equations use the same variable, group those equations and put the animation item below them.
+
+Also, in the animate section, add a Play all and Pause all buttons. That way, users can get all the animations to sync up more easily.
+
+
+## Prompt 10 (2026-12-09)
+
+In the animation section, truncate the variable names so they don't go to a new line in order to avoid sizing oscillations.
+
+In the equations list, make the equation list expand vertically so that it never needs a separate scroll bar that is separate from the side bar scroll bar.
+
+In the digital cymatics equation generator, add wave form types: square, sawtooth, and triangle (like in cymatics.art), in addition to the existing sinc and sine.
+
+
+## Prompt 11 (2026-12-09)
+
+Make it where for animation, 30 steps and 30 steps/second is default.
+
+In the equation settings, add a rotation feature so each equation can be rotated.
+
+
+≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈
+
+TODO: Merge the FuzzyGraph/fractal app logic into FuzzyGraph. Instead of having a "Fractal definition" section in the side bar, this should allow the fractal to be inserted as a list item which will show up in the equations list using the current function call notation used in FuzzyGraph (along with all params such as iterations, max_iterations, escape_radius, julia_r and julia_c. Add a Fractal section to they virutal keyboard that allows inserting one of these. Ensure that this can be implemented in a way where the FuzzyGraph/Fractal rendering for deeper zoom can be maintained. If it can't pause and ask clarifying questions.
+
+In the animate section, add a Zoom flight as an animation option. If this is selected, it will any other animations will continue (if they are currently playing), and the user can record a flight. If a zoom fliht is recorded, the similar save options will appear in the save dialog as those defined in FuzzyGraph/Fractal. A recorded flight will be available as an animation which can replay automatically if desired.
+
+
+

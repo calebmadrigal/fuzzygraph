@@ -7,19 +7,19 @@ const math = create(all);
 // import { evaluate_cmap } from './js-colormaps.js';
 import { getMatplotlibColormap } from './ga_color.js';
 import { compileEquationToGLSL, COMPLEX_GLSL } from './equation_glsl.js';
-import { combineEquationValues, DEFAULT_COMBINE_MODE, RESIDUAL_LIMIT } from './equations.js';
+import { combineEquationValues, DEFAULT_COMBINE_MODE, RESIDUAL_LIMIT, smoothEquationField } from './equations.js';
 
 export const ZOOM_RATE = 1.5;
 export const MAX_FUZZY = 200;
 
 export function isMandelbrotEquation(eqStr) {
   if (!eqStr || typeof eqStr !== 'string') return false;
-  return eqStr.toLowerCase().includes('mandelbrot');
+  return /^mandelbrot(?:\s*\(|\s*$)/i.test(eqStr.trim());
 }
 
 export function isJuliaEquation(eqStr) {
   if (!eqStr || typeof eqStr !== 'string') return false;
-  return eqStr.toLowerCase().includes('julia');
+  return /^julia(?:\s*\(|\s*$)/i.test(eqStr.trim());
 }
 
 export function parseMandelbrotParams(eqStr, { defaultMax = 1000, defaultThreshold = 100, onParamsParsed } = {}) {
@@ -130,45 +130,10 @@ export function cartesian_to_polar(x, y) {
   return {'r': r, 't': theta};
 }
 
-export function parsePolarEquationString(eq_str) {
-  if (eq_str.includes("≈")) {
-    var split_result = eq_str.split("≈");
-  }
-  else {
-    var split_result = eq_str.split("=");
-  }
-  if (split_result.length != 2) {
-    return null;
-  }
+const coordinateNames = new Set(['x', 'y', 'r', 't']);
 
-  try {
-    const left_polar = math.evaluate('f(r, t) = ' + split_result[0], {});
-    const right_polar = math.evaluate('f(r, t) = ' + split_result[1], {});
-    var left_eq = (x, y) => {
-      const p_coords = cartesian_to_polar(x, y);
-      return left_polar(p_coords['r'], p_coords['t']);
-    };
-    var right_eq = (x, y) => {
-      const p_coords = cartesian_to_polar(x, y);
-      return right_polar(p_coords['r'], p_coords['t']);
-    };
-
-    left_eq(0.01, 0.01);
-    right_eq(0.01, 0.01);
-  } catch (error) {
-    console.log(`Failed to parse polar equation: ${error}`);
-    return null;
-  }
-  // Compare real parts only after evaluating each complete side of the equation.
-  var error_func = function (x, y) { return Math.abs(math.re(left_eq(x, y)) - math.re(right_eq(x, y))); };
-
-  return error_func;
-}
-
-function isPolarEquation(eq_str) {
-  const cleanEq = eq_str.toLowerCase().replace(/\s+/g, '');
-  const polarRegex = /\br\b|\bt\b/;
-  return polarRegex.test(cleanEq);
+export function parsePolarEquationString(source) {
+  return parseMathEquation(source, new Map(), true);
 }
 
 function isJsFunction(eq_str) {
@@ -177,7 +142,7 @@ function isJsFunction(eq_str) {
   try {
     const fn = new Function(`return (${eq_str});`)();
     return typeof fn === 'function';
-  } catch (e) {
+  } catch {
     return false;
   }
 }
@@ -186,54 +151,68 @@ function getFunctionFromCode(jsCode) {
   return eval(`(function(){ ${jsCode}; return f; })()`);
 }
 
-export function parseEquationString(eq_str) {
-  if (isPolarEquation(eq_str)) {
-    const fn = parsePolarEquationString(eq_str);
+export function parseEquationString(source, parameterValues = new Map()) {
+  if ((source.includes('=>') || /^\s*\(?\s*function\b/.test(source)) && isJsFunction(source)) {
+    const fn = getFunctionFromCode(source);
     if (fn) {
-      fn._source = eq_str;
-      fn._isPolar = true;
-      fn._isJsFunction = false;
-    }
-    return fn;
-  }
-  else if (isJsFunction(eq_str)) {
-    const fn = getFunctionFromCode(eq_str);
-    if (fn) {
-      fn._source = eq_str;
+      fn._source = source;
       fn._isPolar = false;
       fn._isJsFunction = true;
     }
     return fn;
   }
+  return parseMathEquation(source, parameterValues);
+}
 
-  if (eq_str.includes("≈")) {
-    var split_result = eq_str.split("≈");
-  }
-  else {
-    var split_result = eq_str.split("=");
-  }
-  if (split_result.length != 2) {
-    return null;
-  }
+function parseMathEquation(source, parameterValues, forcePolar = false) {
+  // A single-letter coefficient can sit directly next to a coordinate, as in ax^2.
+  const equation = source.trim().replace(/\s+/g, ' ')
+    .replace(/\b([A-Za-z])([xyrt])\b(?!\s*\()/g, '$1*$2');
+  const sides = equation.split(equation.includes('≈') ? '≈' : '=');
+  if (sides.length !== 2) return null;
 
   try {
-    var left_eq = math.evaluate('f(x, y) = ' + split_result[0], {});
-    var right_eq = math.evaluate('f(x, y) = ' + split_result[1], {});
+    const expressions = sides.map(side => math.parse(side));
+    const symbols = new Set();
+    for (const expression of expressions) {
+      expression.traverse((node, path, parent) => {
+        if (node.isSymbolNode && !(parent?.isFunctionNode && path === 'fn')) symbols.add(node.name);
+      });
+    }
+    const isPolar = forcePolar || symbols.has('r') || symbols.has('t');
+    const names = [...symbols].filter(name => !coordinateNames.has(name) && !Object.hasOwn(math, name));
+    const [left, right] = expressions.map(expression => expression.compile());
+    const scope = new Map();
 
-    left_eq(0.01, 0.01);
-    right_eq(0.01, 0.01);
-  } catch (error) {
-    console.log(`Error parsing equation: ${error}`);
+    function evaluate(x, y) {
+      scope.set('x', x);
+      scope.set('y', y);
+      if (isPolar) {
+        const { r, t } = cartesian_to_polar(x, y);
+        scope.set('r', r);
+        scope.set('t', t);
+      }
+      for (const name of names) scope.set(name, parameterValues.get(name) ?? 1);
+      return Math.abs(math.re(left.evaluate(scope)) - math.re(right.evaluate(scope)));
+    }
+
+    evaluate(0.01, 0.01);
+    const residual = (x, y) => {
+      try {
+        return evaluate(x, y);
+      } catch {
+        return NaN;
+      }
+    };
+    residual._source = equation;
+    residual._isPolar = isPolar;
+    residual._isJsFunction = false;
+    residual._parameterNames = names;
+    residual._parameterValues = parameterValues;
+    return residual;
+  } catch {
     return null;
   }
-  // Compare real parts only after evaluating each complete side of the equation.
-  var error_func = function (x, y) { return Math.abs(math.re(left_eq(x, y)) - math.re(right_eq(x, y))); };
-
-  error_func._source = eq_str;
-  error_func._isPolar = false;
-  error_func._isJsFunction = false;
-
-  return error_func;
 }
 
 export function getXMin(xWidth, xCenter) {
@@ -394,14 +373,22 @@ ${smoothLogic}
 }`;
 }
 
+function parameterUniformName(equationIndex, parameterIndex) {
+  return `uEquationParameter${equationIndex}_${parameterIndex}`;
+}
+
 function buildResidualFunction(func, index) {
-  const compiled = compileEquationToGLSL(func._source);
+  const uniforms = new Map((func._parameterNames ?? []).map((name, position) =>
+    [name, parameterUniformName(index, position)]));
+  const compiled = compileEquationToGLSL(func._source, uniforms);
+  const declarations = [...uniforms.values()].map(name => `uniform float ${name};`).join('\n');
   const polarPrelude = func._isPolar ? `
     float r = length(vec2(x, y));
     float t = atan(y, x);
     if (t < 0.0) { t += 6.28318530718; }
   ` : '';
   return `
+${declarations}
 float equation${index}(float x, float y) {
 ${polarPrelude}
 ${compiled.statements}
@@ -412,7 +399,7 @@ ${compiled.statements}
 function buildEvalShader(equations, mode) {
   const functions = equations.map(({ func }, index) => buildResidualFunction(func, index));
   const limit = glslNumber(RESIDUAL_LIMIT);
-  let combination = 'float val = equation0(x, y);';
+  let combination = 'float val = equation0(point.x, point.y);';
   if (mode) {
     const initial = mode === 'overlay' ? limit : '0.0';
     const combine = {
@@ -421,11 +408,27 @@ function buildEvalShader(equations, mode) {
       intersection: 'val = max(val, residual * weight);',
       addition: 'val = val + residual * weight;',
     }[mode];
-    const terms = equations.map(({ weight, rotation = 0 }, index) => {
+    const terms = equations.map(({ weight, rotation = 0, smoothing = 0 }, index) => {
       const cosine = glslNumber(Math.cos(rotation)), sine = glslNumber(-Math.sin(rotation));
+      const rowRotation = `vec2(${cosine}, ${sine})`;
+      const sample = position => `sampleEquation${index}(${position})`;
+      functions.push(`
+float sampleEquation${index}(vec2 point) {
+  vec2 p = rotatePoint(point, ${rowRotation});
+  return equation${index}(p.x, p.y);
+}`);
+      const neighbors = ['vec2(-1.0, 0.0)', 'vec2(1.0, 0.0)', 'vec2(0.0, -1.0)', 'vec2(0.0, 1.0)'];
+      const smoothingCode = smoothing > 0 ? `
+        if (!isnan(rawResidual) && !isinf(rawResidual)) {
+          vec4 neighbors = vec4(${neighbors.map(offset =>
+            `validNeighbor(${sample(`neighborPoint(frag + ${offset})`)}, residual)`).join(', ')});
+          // Same five-tap blend as smoothEquationField on the CPU.
+          residual = mix(residual, 0.5 * residual + dot(neighbors, vec4(0.125)), ${glslNumber(smoothing / 100)});
+        }` : '';
       return `{
-        float residual = equation${index}(x * (${cosine}) - y * (${sine}), x * (${sine}) + y * (${cosine}));
-        residual = isnan(residual) ? ${limit} : min(residual, ${limit});
+        float rawResidual = ${sample('point')};
+        float residual = isnan(rawResidual) ? ${limit} : min(rawResidual, ${limit});
+        ${smoothingCode}
         float weight = ${glslNumber(weight)};
         ${combine}
       }`;
@@ -444,13 +447,24 @@ uniform vec2 uResolution;
 uniform vec4 uBounds;
 uniform vec2 uRotation;
 ${COMPLEX_GLSL}
+vec2 rotatePoint(vec2 point, vec2 rotation) {
+  return mat2(rotation.x, rotation.y, -rotation.y, rotation.x) * point;
+}
+vec2 graphPoint(vec2 frag) {
+  float rawX = mix(uBounds.x, uBounds.y, frag.x / uResolution.x);
+  float rawY = mix(uBounds.z, uBounds.w, (uResolution.y - frag.y) / uResolution.y);
+  return rotatePoint(vec2(rawX, rawY), uRotation);
+}
+vec2 neighborPoint(vec2 frag) {
+  return graphPoint(clamp(frag, vec2(0.5), uResolution - vec2(0.5)));
+}
+float validNeighbor(float value, float center) {
+  return isnan(value) || isinf(value) ? center : min(value, ${limit});
+}
 ${functions.join('\n')}
 void main() {
   vec2 frag = gl_FragCoord.xy;
-  float rawX = mix(uBounds.x, uBounds.y, frag.x / uResolution.x);
-  float rawY = mix(uBounds.z, uBounds.w, (uResolution.y - frag.y) / uResolution.y);
-  float x = rawX * uRotation.x - rawY * uRotation.y;
-  float y = rawX * uRotation.y + rawY * uRotation.x;
+  vec2 point = graphPoint(frag);
   ${combination}
   outColor = vec4(val, 0.0, 0.0, 1.0);
 }`;
@@ -511,12 +525,15 @@ function ensureValueResources(gl, width, height) {
 }
 
 function getEvalProgram(gl, equations, mode) {
-  const key = JSON.stringify([mode, equations.map(({ func, weight, rotation }) =>
-    [func._source, func._isPolar, weight, rotation])]);
+  const key = JSON.stringify([mode, equations.map(({ func, weight, rotation, smoothing }) =>
+    [func._source, func._isPolar, func._parameterNames, weight, rotation, smoothing])]);
   if (glState.evalProgram?._equationsKey === key) return glState.evalProgram;
   const program = createProgram(gl, VERT_SRC, buildEvalShader(equations, mode));
   if (glState.evalProgram) gl.deleteProgram(glState.evalProgram);
   program._equationsKey = key;
+  program._parameterLocations = equations.map(({ func }, index) =>
+    (func._parameterNames ?? []).map((_, position) =>
+      gl.getUniformLocation(program, parameterUniformName(index, position))));
   glState.evalProgram = program;
   return program;
 }
@@ -592,7 +609,7 @@ function evaluateEquationToTexture(func, windowBounds, canvasWidth, canvasHeight
   if (func && func._isJulia) {
     return evaluateJuliaToTexture(func, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta, useSmoothColoring);
   }
-  if (!func || !func._source || func._isJsFunction) {
+  if (!canEvaluateEquationOnGPU(func)) {
     throw new Error('Equation source unavailable for GPU evaluation.');
   }
   return evaluateResidualsToTexture([{ func }], null, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta);
@@ -612,6 +629,13 @@ function evaluateResidualsToTexture(equations, mode, windowBounds, canvasWidth, 
   gl.uniform2f(gl.getUniformLocation(program, 'uResolution'), canvasWidth, canvasHeight);
   gl.uniform4f(gl.getUniformLocation(program, 'uBounds'), windowBounds['xMin'], windowBounds['xMax'], windowBounds['yMin'], windowBounds['yMax']);
   gl.uniform2f(gl.getUniformLocation(program, 'uRotation'), cosTheta, sinTheta);
+
+  for (const [index, { func }] of equations.entries()) {
+    program._parameterLocations[index].forEach((location, position) => {
+      const value = func._parameterValues.get(func._parameterNames[position]) ?? 1;
+      gl.uniform1f(location, value);
+    });
+  }
 
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
@@ -727,18 +751,23 @@ export function calculateFuncForWindow(func, windowBounds, canvasWidth, canvasHe
     min: Number.isFinite(minValue) ? minValue : 0, fromGPU: false };
 }
 
+function canEvaluateEquationOnGPU(func) {
+  return func?._source && !func._isJsFunction && !func._isJulia && !func._isMandelbrot &&
+    (func._parameterNames ?? []).every(name => Number.isFinite(Math.fround(func._parameterValues.get(name) ?? 1)));
+}
+
 export function calculateEquationsForWindow(equations, mode, bounds, width, height, rotation = 0, zoom = 1) {
   mode ??= DEFAULT_COMBINE_MODE;
   equations = equations.filter(row => row.weight !== 0);
   if (!equations.length) return { pixelValues: [], min: 0, max: 0, fromGPU: false };
-  if (equations.length === 1 && equations[0].weight === 1) {
+  if (equations.length === 1 && equations[0].weight === 1 && !equations[0].smoothing) {
     const [row] = equations;
     return calculateFuncForWindow(row.func, bounds, width, height, rotation + (row.rotation ?? 0), zoom);
   }
 
   // Ordinary equations share a fragment shader and require only one readback.
   if (typeof document !== 'undefined' && equations.every(({ func, weight }) =>
-    func._source && !func._isJsFunction && !func._isJulia && !func._isMandelbrot && Number.isFinite(Math.fround(weight)))) {
+    canEvaluateEquationOnGPU(func) && Number.isFinite(Math.fround(weight)))) {
     try {
       return evaluateResidualsToTexture(equations, mode, bounds, width, height, Math.cos(rotation), -Math.sin(rotation));
     } catch (error) {
@@ -747,8 +776,10 @@ export function calculateEquationsForWindow(equations, mode, bounds, width, heig
   }
 
   // Fractal presets and CPU-only equations keep their existing evaluation paths.
-  const fields = equations.map(row =>
-    calculateFuncForWindow(row.func, bounds, width, height, rotation + (row.rotation ?? 0), zoom).pixelValues);
+  const fields = equations.map(row => {
+    const { pixelValues } = calculateFuncForWindow(row.func, bounds, width, height, rotation + (row.rotation ?? 0), zoom);
+    return smoothEquationField(pixelValues, width, height, row.smoothing);
+  });
   const weights = equations.map(row => row.weight);
   const values = new Array(equations.length);
   const pixelValues = new Float32Array(width * height);
@@ -1192,10 +1223,10 @@ export function displayGraph(graphParams, canvasElem) {
   var minVal = pixelValues['min'];
   var maxVal = pixelValues['max'];
 
-  if (graphParams['minOverride'] != null && graphParams['minOverride'] != '') {
+  if (graphParams['minOverride'] != null && graphParams['minOverride'] !== '') {
     minVal = graphParams['minOverride'];
   }
-  if (graphParams['maxOverride'] != null && graphParams['maxOverride'] != '') {
+  if (graphParams['maxOverride'] != null && graphParams['maxOverride'] !== '') {
     maxVal = graphParams['maxOverride'];
   }
 

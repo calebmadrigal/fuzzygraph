@@ -118,7 +118,7 @@ function constantNumber(node) {
 // Use scalar GLSL for known-real operations, promoting to vec2 only when an
 // operation can leave the real domain. Emit each subexpression once: a sinc's
 // numerator and denominator can share the same expensive radial distance.
-export function compileEquationToGLSL(equation) {
+export function compileEquationToGLSL(equation, uniforms = new Map()) {
   const delimiter = equation.includes('≈') ? '≈' : '=';
   const sides = equation.split(delimiter);
   if (sides.length !== 2) throw new Error('Equation must contain a single equals sign.');
@@ -174,6 +174,11 @@ export function compileEquationToGLSL(equation) {
     if ((name === 'log' || name === 'ln') && args.length === 2) {
       return binary('/', logarithm(args[0]), logarithm(args[1]));
     }
+    if ((name === 'mod' || name === 'largerEq') && args.length === 2 && args.every(arg => !arg.complex)) {
+      const [a, b] = args.map(arg => arg.code);
+      if (name === 'largerEq') return emit(`(${a} >= ${b} ? 1.0 : 0.0)`, false, true);
+      return emit(`(${b} == 0.0 ? ${a} : mod(${a}, ${b}))`);
+    }
     if (name === 'min' || name === 'max' || name === 'atan2') {
       if (args.some(a => a.complex) || args.length < 2 || (name === 'atan2' && args.length !== 2)) {
         throw new Error(`${name} requires real arguments.`);
@@ -209,6 +214,7 @@ export function compileEquationToGLSL(equation) {
     if (constant !== undefined) value = literal(constant);
     else if (node.type === 'SymbolNode') {
       if (['x', 'y', 'r', 't'].includes(node.name)) value = scalar(node.name, node.name === 'r' || node.name === 't');
+      else if (uniforms.has(node.name)) value = scalar(uniforms.get(node.name));
       else if (node.name === 'i') value = { code: 'vec2(0.0, 1.0)', complex: true, nonnegative: false };
       else throw new Error(`Unsupported symbol ${node.name} in equation`);
     } else if (node.type === 'OperatorNode') {

@@ -25,15 +25,17 @@
             margin-top: 10px;
         }
 
-        .color-range-field output { float: right; font-variant-numeric: tabular-nums; font-weight: 400; }
+        .range-value-field output { float: right; font-variant-numeric: tabular-nums; font-weight: 400; }
         input.color-range { appearance: none; width: 100%; height: 6px; display: block; margin-top: 14px; margin-bottom: 18px; background: #e5e7eb; padding: 0; border: 0; border-radius: 4px; }
         input.color-range::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; background: #1f2937; border: 0; border-radius: 0; cursor: pointer; }
         input.color-range::-moz-range-thumb { width: 16px; height: 16px; background: #1f2937; border: 0; border-radius: 0; cursor: pointer; }
         input.color-range:focus-visible { outline: 2px solid #3b82f6; outline-offset: 5px; }
         :root { --sidebar-width: 304px; --math-keyboard-height: 0px; }
         .fuzzygraph-logo { overflow: visible; filter: drop-shadow(0 0 2px #fffe) drop-shadow(0 0 5px #fffb) drop-shadow(0 0 11px #fff7); }
-        #equationList { border: 1px solid #9ca3af; border-radius: 6px; overflow: hidden; background: #f9fafb; max-height: 15rem; overflow-y: auto; }
+        #equationList { border: 1px solid #9ca3af; border-radius: 6px; overflow: clip; background: #f9fafb; }
         .equation-row + .equation-row { border-top: 1px solid #d1d5db; }
+        .equation-row[data-shared-group] { border-left: 3px solid #64748b; }
+        .equation-row[data-group-start]:not(:first-child) { border-top-color: #94a3b8; }
         .equation-row-main { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
         .equation-field { position: relative; min-width: 0; }
         .equation-row textarea { display: block; box-sizing: border-box; width: 100%; min-height: 38px; max-height: 90px; field-sizing: content; resize: none; padding: 8px 36px 8px 5px; border: 0; background: transparent; color: inherit; font: 15px/22px ui-monospace, monospace; }
@@ -48,6 +50,37 @@
         .equation-delete:hover { background: #fee2e2; color: #991b1b; }
         .equation-error { padding: 0 8px 5px 39px; font-size: 12px; color: #991b1b; }
         .equation-error:empty { display: none; }
+        .equation-parameter { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 3px 4px; padding: 7px 9px 7px 2px; border-top: 1px solid #d1d5db; color: #374151; font-size: 13px; }
+        .parameter-play, .parameter-settings { width: 30px; height: 26px; place-self: end center; display: grid; place-items: center; border-radius: 4px; cursor: pointer; }
+        .parameter-play:hover, .parameter-settings:hover, .parameter-bounds button:hover { background: #dbe1e9; }
+        .parameter-play svg, .parameter-settings svg { width: 16px; height: 16px; }
+        .parameter-play[aria-pressed="true"] .play-icon, .parameter-play[aria-pressed="false"] .pause-icon { display: none; }
+        .parameter-input { display: grid; gap: 3px; min-width: 0; }
+        .parameter-label { font: 13px ui-monospace, monospace; overflow-wrap: anywhere; }
+        .parameter-name { font-weight: 600; }
+        .parameter-input input[type="range"] { width: 100%; height: 14px; accent-color: #374151; cursor: pointer; }
+        .parameter-bounds { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-width: 0; font: 12px ui-monospace, monospace; }
+        .parameter-bounds button { min-width: 0; padding: 3px 5px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+        .parameter-bounds input { width: 48%; padding: 2px 4px; border: 1px solid #9ca3af; border-radius: 4px; font: inherit; }
+        .parameter-mode { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+        .parameter-mode select { min-width: 0; padding: 2px 22px 2px 6px; border-radius: 4px; border-color: #9ca3af; font-size: 13px; }
+        .equation-parameter [hidden] { display: none; }
+        #animationList { border: 1px solid #9ca3af; border-radius: 6px; background: #f9fafb; }
+        #animationList:empty { display: none; }
+        #animationList > :first-child { border-top: 0; }
+        #animationList .parameter-label { display: flex; align-items: center; gap: 0.4ch; min-width: 0; white-space: nowrap; }
+        #animationList .parameter-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        #animationList .parameter-value { flex-shrink: 0; }
+        .parameter-mode { display: grid; gap: 5px; }
+        .parameter-mode label { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .parameter-mode input { width: 70px; padding: 2px 4px; border: 1px solid #9ca3af; border-radius: 4px; font-size: 13px; }
+        .exact-value { text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; font-variant-numeric: tabular-nums; }
+        .exact-value:hover { color: #111827; }
+        input.exact-entry { width: 6em; max-width: 100%; padding: 2px 4px; border: 1px solid #9ca3af; border-radius: 4px; font: inherit; }
+        input.exact-entry[hidden], button.exact-value[hidden] { display: none; }
+        .range-value-field .exact-value, .range-value-field .exact-entry { float: right; font-weight: 400; }
+        #videoPreview canvas { display: block; width: 100%; max-height: 26dvh; object-fit: contain; background: #111827; border-radius: 4px; }
+        #videoProgressBar { width: 100%; accent-color: #374151; }
         @media (min-width: 768px) {
             #controlPanel { width: var(--sidebar-width); }
             #overCanvasControls.sidebar-visible { margin-left: var(--sidebar-width); }
@@ -60,12 +93,18 @@
 
         #equationModal { padding: 12px 12px calc(12px + var(--math-keyboard-height)); }
         #equationModalPanel { width: min(100%, 26rem); max-height: 100%; overflow: auto; }
-        #equationModalTextarea { min-height: 5.5rem; font: 15px/1.45 ui-monospace, monospace; }
+        #equationModalTextarea {
+            display: block;
+            min-height: calc(2lh + 1rem + 2px);
+            max-height: 36dvh;
+            field-sizing: content;
+            font: 15px/1.45 ui-monospace, monospace;
+        }
         #equationEnabled { width: 38px; height: 22px; position: relative; border-radius: 12px; background: #9ca3af; cursor: pointer; }
         #equationEnabled::before { content: ''; position: absolute; top: 3px; left: 3px; height: 16px; width: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
         #equationEnabled[aria-checked="true"] { background: #374151; }
         #equationEnabled[aria-checked="true"]::before { transform: translateX(16px); }
-        #equationWeight { width: 100%; accent-color: #374151; cursor: pointer; }
+        #equationSmoothing { width: 100%; accent-color: #374151; cursor: pointer; }
 
         #equationKeyboard { position: fixed; z-index: 60; inset: auto 0 0; padding: 7px 8px calc(8px + env(safe-area-inset-bottom)); background: #dbe0e7; border-top: 1px solid #9ca3af; box-shadow: 0 -3px 14px #0002; color: #1f2937; }
         #equationKeyboard[hidden], #equationKeyboard [hidden] { display: none; }
@@ -181,7 +220,7 @@
 
                 <!-- Logo -->
                 <div class="h-fit flex">
-                    <div class="ml-2">
+                    <a href="https://fuzzygraph.com" class="ml-2 block">
                         <svg xmlns="http://www.w3.org/2000/svg"
                              width="70mm" height="15mm" viewBox="0 0 70 15"
                              preserveAspectRatio="xMidYMid meet" class="fuzzygraph-logo w-full h-full" role="img" aria-label="FuzzyGraph">
@@ -192,7 +231,7 @@
                                 <tspan dx="0.8">Graph</tspan>
                             </text>
                         </svg>
-                    </div>
+                    </a>
 
                     <div>
                         <button id="downloadFuzzyGraphBtn" data-tooltip="Download offline copy of FuzzyGraph"
@@ -448,7 +487,36 @@
                                 </div>
                             </div>
                             <p class="equation-error"></p>
+                            <div class="equation-parameters"></div>
                         </li>
+                    </template>
+                    <template id="equationParameterTemplate">
+                        <div class="equation-parameter">
+                            <button class="parameter-play" type="button" aria-pressed="false">
+                                <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg>
+                                <svg class="pause-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>
+                            </button>
+                            <div class="parameter-input">
+                                <span class="parameter-label"><span class="parameter-name"></span> = <button type="button" class="parameter-value"></button></span>
+                                <input type="range" step="any">
+                            </div>
+                            <button class="parameter-settings" type="button" aria-expanded="false">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="3"/>
+                                    <path d="m19.4 15 .1.1a2 2 0 0 1 0 2.8l-.6.6a2 2 0 0 1-2.8 0l-.1-.1a1.7 1.7 0 0 0-2 .8v.2a2 2 0 0 1-2 2h-.8a2 2 0 0 1-2-2v-.2a1.7 1.7 0 0 0-2-.8l-.1.1a2 2 0 0 1-2.8 0l-.6-.6a2 2 0 0 1 0-2.8l.1-.1a1.7 1.7 0 0 0-.8-2h-.2a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2h.2a1.7 1.7 0 0 0 .8-2l-.1-.1a2 2 0 0 1 0-2.8l.6-.6a2 2 0 0 1 2.8 0l.1.1a1.7 1.7 0 0 0 2-.8v-.2a2 2 0 0 1 2-2h.8a2 2 0 0 1 2 2v.2a1.7 1.7 0 0 0 2 .8l.1-.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8l-.1.1a1.7 1.7 0 0 0 .8 2h.2a2 2 0 0 1 2 2v.8a2 2 0 0 1-2 2h-.2a1.7 1.7 0 0 0-.8 2Z" transform="translate(.5 1) scale(.96)"/>
+                                </svg>
+                            </button>
+                            <div class="parameter-bounds">
+                                <button type="button" data-bound="min"></button>
+                                <button type="button" data-bound="max"></button>
+                            </div>
+                            <div class="parameter-mode" hidden>
+                                <label>Playback <select><option value="ping-pong">Ping pong</option><option value="repeat">Repeat</option><option value="reverse-repeat">Reverse Repeat</option></select></label>
+                                <label>Steps to max <input type="number" class="animation-steps no-spinner" min="1" step="1" required></label>
+                                <label>Speed (steps/s) <input type="number" class="animation-speed no-spinner" min="0.001" max="1000000" step="any" required></label>
+                                <button type="button" class="animation-remove justify-self-end text-xs text-red-800 hover:underline">Remove animation</button>
+                            </div>
+                        </div>
                     </template>
                     <button id="addEquationButton" type="button" class="mt-3 px-2 py-1 text-sm rounded-md border border-gray-400 hover:bg-gray-100">+ Add equation</button>
                     <label for="combineMode" class="block mt-3 text-sm font-medium text-gray-700">Combine</label>
@@ -464,7 +532,7 @@
                 <!-- Controls Section -->
                 <div>
                     <h3 class="text-lg font-semibold text-gray-900 pb-2 mb-4 border-b-2 border-gray-200 flex items-center gap-1">
-                        <span>Controls</span>
+                        <span>View Controls</span>
                         <button id="controlsHelpButton"
                             class="text-gray-500 hover:text-blue-500 flex items-center p-1 rounded-md hover:bg-gray-100">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -477,9 +545,9 @@
                       </button>
                     </h3>
                     <!-- Fuzzy Level Slider -->
-                    <div class="space-y-2">
+                    <div class="space-y-2 range-value-field">
                         <label class="block text-sm font-medium text-gray-700">
-                            Fuzzy Level: <span id="fuzzyLevelDisplay"></span>
+                            Fuzzy Level <button id="fuzzyLevelDisplay" type="button"></button>
                         </label>
                         <!-- <input id="fuzzyInput" type="range" min="0" max="100"
                             class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"> -->
@@ -489,6 +557,7 @@
                             type="range"
                             min="0"
                             max="100"
+                            step="any"
                             class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer
                               [&::-webkit-slider-thumb]:appearance-none
                               [&::-webkit-slider-thumb]:w-4
@@ -628,6 +697,21 @@
 
                 </div>
 
+                <section aria-labelledby="animateHeading">
+                    <h3 id="animateHeading" class="text-lg font-semibold text-gray-900 pb-2 mb-4 border-b-2 border-gray-200">Animate</h3>
+                    <div class="flex gap-2 items-stretch mb-3">
+                        <select id="animationSetting" aria-label="Setting to animate" class="w-full min-w-0 border border-gray-300 rounded-md text-sm"></select>
+                        <button id="addSettingAnimation" type="button" class="shrink-0 px-3 py-1 border border-gray-400 rounded-md text-sm hover:bg-gray-100">Add</button>
+                    </div>
+                    <div class="flex gap-2 mb-3">
+                        <button id="animationPlayAll" type="button" title="Start all animations together"
+                            class="px-3 py-1 rounded-md bg-gray-800 text-white text-sm hover:bg-gray-700 disabled:opacity-45">Play all</button>
+                        <button id="animationPauseAll" type="button"
+                            class="px-3 py-1 rounded-md border border-gray-400 text-sm hover:bg-gray-100 disabled:opacity-45">Pause all</button>
+                    </div>
+                    <div id="animationList" role="group" aria-label="Animations"></div>
+                </section>
+
                 <!-- Color Section -->
                 <div>
                     <h3 class="text-lg font-semibold text-gray-900 pb-2 mb-4 border-b-2 border-gray-200 flex items-center gap-1">
@@ -645,7 +729,7 @@
                     </h3>
 
                     <!-- Color Map Dropdown -->
-                    <div class="relative inline-block max-w-full sm:w-64 w-full">
+                    <div class="relative w-full">
                         <select id="colorMapSelect" name="colors"
                             class="block w-full min-w-0 truncate appearance-none rounded-lg border border-gray-300 bg-white py-2 pl-3 pr-10 text-base text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
                         <!-- Dropdown arrow -->
@@ -735,27 +819,27 @@
                     </div>
 
                     <!-- Hue Shift -->
-                    <div class="mt-2 color-range-field">
+                    <div class="mt-2 range-value-field">
                         <label for="hueShiftInput" class="block text-sm font-medium text-gray-600">
-                            Hue Shift (degrees)<output id="hueShiftDisplay" for="hueShiftInput">0</output>
+                            Hue Shift (degrees)<button id="hueShiftDisplay" type="button">0</button>
                         </label>
-                        <input type="range" id="hueShiftInput" name="hueShiftInput" min="-360" max="360" step="1" value="0" class="color-range">
+                        <input type="range" id="hueShiftInput" name="hueShiftInput" min="-360" max="360" step="any" value="0" class="color-range">
                     </div>
 
                     <!-- Saturation Adjustment -->
-                    <div class="mt-2 color-range-field">
+                    <div class="mt-2 range-value-field">
                         <label for="saturationAdjustInput" class="block text-sm font-medium text-gray-600">
-                            Saturation (% change)<output id="saturationAdjustDisplay" for="saturationAdjustInput">0</output>
+                            Saturation (% change)<button id="saturationAdjustDisplay" type="button">0</button>
                         </label>
-                        <input type="range" id="saturationAdjustInput" name="saturationAdjustInput" min="-100" max="100" step="1" value="0" class="color-range">
+                        <input type="range" id="saturationAdjustInput" name="saturationAdjustInput" min="-100" max="100" step="any" value="0" class="color-range">
                     </div>
 
                     <!-- Luminosity Adjustment -->
-                    <div class="mt-2 color-range-field">
+                    <div class="mt-2 range-value-field">
                         <label for="luminosityAdjustInput" class="block text-sm font-medium text-gray-600">
-                            Luminosity (% change)<output id="luminosityAdjustDisplay" for="luminosityAdjustInput">0</output>
+                            Luminosity (% change)<button id="luminosityAdjustDisplay" type="button">0</button>
                         </label>
-                        <input type="range" id="luminosityAdjustInput" name="luminosityAdjustInput" min="-100" max="100" step="1" value="0" class="color-range">
+                        <input type="range" id="luminosityAdjustInput" name="luminosityAdjustInput" min="-100" max="100" step="any" value="0" class="color-range">
                     </div>
                 </div>
 
@@ -825,9 +909,31 @@
                 <label for="saveType" class="block text-sm font-medium text-gray-700">Save as</label>
                 <select id="saveType" class="mt-1 w-full border border-gray-300 rounded-md">
                     <option value="image">Image (PNG)</option>
+                    <option value="video">Video</option>
                     <option value="html">HTML (Full app)</option>
                 </select>
                 <p id="saveHtmlDescription" class="mt-2 text-sm text-gray-600" hidden>Save an offline copy of FuzzyGraph that opens with your current graph and settings.</p>
+            </div>
+
+            <div id="saveVideoOptions" hidden>
+                <label class="block text-sm font-medium mb-2">Animation
+                    <select id="videoAnimation" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></select>
+                </label>
+                <label class="block text-sm font-medium mb-2">Resolution
+                    <select id="videoResolution" class="mt-1 w-full border border-gray-300 rounded-md text-sm">
+                        <option value="480">480p (480 px high)</option>
+                        <option value="720" selected>720p (720 px high)</option>
+                        <option value="1080">1080p (1080 px high)</option>
+                        <option value="2160">4K (2160 px high)</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </label>
+                <div class="grid grid-cols-2 gap-4 mb-2">
+                    <label class="text-sm font-medium">FPS <input id="videoFps" type="number" min="1" max="60" step="1" value="30" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
+                    <label class="text-sm font-medium">Cycles <input id="videoCycles" type="number" min="1" max="300" step="1" value="1" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
+                </div>
+                <label class="block text-sm font-medium mb-2">Filename <input id="videoFilename" type="text" value="FuzzyGraph.mp4" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
+                <p id="videoSummary" class="text-xs text-gray-600 mb-3" role="status"></p>
             </div>
 
             <div id="savePngOptions">
@@ -940,6 +1046,16 @@
                     </button>
                 </div>
             </div>
+
+            <div id="videoProgress" class="mb-3" hidden>
+                <progress id="videoProgressBar" max="1" value="0" aria-label="Video export progress"></progress>
+                <div class="flex justify-between items-center gap-2 mb-2">
+                    <p id="videoProgressText" class="text-sm" role="status"></p>
+                    <button id="cancelVideoButton" type="button" class="px-2 py-1 rounded border border-gray-400 text-sm">Cancel export</button>
+                </div>
+                <div id="videoPreview"></div>
+            </div>
+            <p id="saveError" class="text-sm text-red-800" role="alert"></p>
 
             <div class="flex justify-end">
                 <button type="button" id="saveImageButton"
@@ -1121,6 +1237,7 @@
             <div class="w-full max-w-md p-4">
                 <div>
                     <p>Equations must have an <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">=</span> sign, and can use variables <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">x</span>  and <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">y</span>. For example: <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">y = x^2</span>.</p>
+                    <p>Use a name like <span class="font-mono">a</span> in <span class="font-mono">y=ax^2</span> to create an adjustable constant. Click the slider endpoints to enter exact bounds. Use Play and the gear below it to animate the constant.</p>
                     <p>Press Enter in an equation to add a row. Focus an equation to open the math keyboard. Use the gear next to an equation to edit it, turn it off, or change its weight. Multiply emphasizes crossings, Overlay shows the closest equation, Intersection shows where all equations agree, and Addition adds their absolute errors.</p>
                     <br />
                     <a class="underline transition-colors duration-200"
@@ -1142,7 +1259,7 @@
                 &times;
             </button>
 
-            <h2 class="text-xl font-semibold mb-4">Controls Help</h2>
+            <h2 class="text-xl font-semibold mb-4">View Controls Help</h2>
             <div class="w-full max-w-md p-4">
                 <div>
                     <h3 class="font-bold">Fuzzy Level</h3>
@@ -1315,18 +1432,34 @@
                 <button id="equationModalClose" type="button" class="px-2 text-xl text-gray-600 hover:bg-gray-100 rounded" aria-label="Cancel equation settings">×</button>
             </div>
             <textarea id="equationModalTextarea" aria-label="Equation" inputmode="none" spellcheck="false" autocapitalize="off"
-                rows="4" class="w-full border border-gray-300 rounded-md p-2 resize-y"></textarea>
+                rows="2" class="w-full border border-gray-300 rounded-md p-2 resize-none"></textarea>
             <div class="flex justify-between items-center mt-3">
                 <span id="equationEnabledLabel" class="text-sm font-medium">Enabled</span>
                 <button id="equationEnabled" type="button" role="switch" aria-checked="true" aria-labelledby="equationEnabledLabel"></button>
             </div>
+            <div class="grid grid-cols-2 gap-3 mt-3">
+                <div>
+                    <label for="equationWeight" class="block text-sm font-medium">Weight</label>
+                    <input id="equationWeight" type="number" inputmode="decimal" min="0" step="any" required value="1"
+                        class="no-spinner mt-1 w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
+                        aria-describedby="equationWeightHint">
+                    <p id="equationWeightHint" class="text-xs text-gray-600">An equation with weight 0 does not affect the graph.</p>
+                </div>
+                <div>
+                    <label for="equationRotation" class="block text-sm font-medium">Rotation (degrees)</label>
+                    <input id="equationRotation" type="number" inputmode="decimal" step="any" required value="0"
+                        class="no-spinner mt-1 w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
+                        aria-describedby="equationRotationHint">
+                    <p id="equationRotationHint" class="text-xs text-gray-600">Rotates this equation around the origin.</p>
+                </div>
+            </div>
             <div class="mt-3">
                 <div class="flex justify-between items-center text-sm">
-                    <label for="equationWeight" class="font-medium">Weight</label>
-                    <output id="equationWeightValue" for="equationWeight">1</output>
+                    <label for="equationSmoothing" class="font-medium">Smoothing</label>
+                    <button id="equationSmoothingValue" type="button">0%</button>
                 </div>
-                <input id="equationWeight" type="range" min="0" max="100" step="0.1" value="1" aria-describedby="equationWeightHint">
-                <p id="equationWeightHint" class="text-xs text-gray-600">An equation with weight 0 does not affect the graph.</p>
+                <input id="equationSmoothing" type="range" min="0" max="100" step="1" value="0" aria-describedby="equationSmoothingHint">
+                <p id="equationSmoothingHint" class="text-xs text-gray-600">Blends neighboring pixels before combining equations.</p>
             </div>
             <div class="flex justify-between items-center pt-3 mt-3 border-t border-gray-200">
                 <button id="equationModalRemove" type="button" class="px-2 py-1 text-sm text-red-800 rounded hover:bg-red-50">Remove equation</button>
@@ -1403,6 +1536,7 @@
                     <h3 class="text-lg font-semibold mb-2 text-gray-700">
                         Wave Parameters
                     </h3>
+                    <p id="cymaticsWaveHint" class="mb-2 text-sm text-gray-600">Enter a number or a variable name such as <code>p</code>.</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label
@@ -1411,10 +1545,12 @@
                                 >Amplitude</label
                             >
                             <input
-                                type="number"
+                                type="text"
                                 id="amplitudeInput"
                                 name="amplitudeInput"
-                                step="any"
+                                spellcheck="false"
+                                autocapitalize="off"
+                                aria-describedby="cymaticsWaveHint"
                                 required
                                 class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             />
@@ -1426,10 +1562,12 @@
                                 >Frequency</label
                             >
                             <input
-                                type="number"
+                                type="text"
                                 id="frequencyInput"
                                 name="frequencyInput"
-                                step="any"
+                                spellcheck="false"
+                                autocapitalize="off"
+                                aria-describedby="cymaticsWaveHint"
                                 required
                                 class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             />
@@ -1444,10 +1582,12 @@
                                 >Phase</label
                             >
                             <input
-                                type="number"
+                                type="text"
                                 id="phaseInput"
                                 name="phaseInput"
-                                step="any"
+                                spellcheck="false"
+                                autocapitalize="off"
+                                aria-describedby="cymaticsWaveHint"
                                 required
                                 class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             />
@@ -1508,6 +1648,9 @@
                                 >
                                     <option value="sinc">Sinc</option>
                                     <option value="sine">Sine</option>
+                                    <option value="square">Square</option>
+                                    <option value="sawtooth">Sawtooth</option>
+                                    <option value="triangle">Triangle</option>
                                 </select>
                             </div>
                         </div>
@@ -1753,6 +1896,9 @@
         import { math } from "mathjs";
         import { version as APP_VERSION } from '../package.json';
         import { COMBINE_MODES, DEFAULT_COMBINE_MODE, createEquation, normalizeEquations } from './js/equations.js';
+        import { animationPeriod, animationValue, createEquationParameterControls } from './js/equation_parameters.js';
+        import { editExactValue } from './js/exact_slider.js';
+        import { even_video_dimensions, record_video, video_filename, video_plan } from './js/video.js';
         import { atom, map } from "nanostores";
         //import { evaluate_cmap, data as js_colormaps_data } from "./js/js-colormaps";
         import { matplotlibColorData, getMatplotlibColormap } from "./js/ga_color.js";
@@ -1772,7 +1918,8 @@
         } from './js/fuzzygraph_glsl.js';
         import {
             uniformly_distributed_points,
-            cymatics_equation_generator
+            cymatics_equation_generator,
+            CYMATICS_WAVEFORMS
         } from './js/cymatics.js';
 
         const offlineApp = document.documentElement.cloneNode(true);
@@ -1847,6 +1994,7 @@
         const hoverMsg = atom('Loading...');
         const showError = atom(false);
         const isLoading = atom(true);
+        let applyingAnimation = false;
 
         const showShareModal = atom(false);
         const showSaveModal = atom(false);
@@ -1874,6 +2022,7 @@
             cyRotateRadians: 'rotateRadians',
             cyWaveform: 'waveform'
         };
+        const cymaticsWaveKeys = ['amplitude', 'frequency', 'phase'];
         const cymaticsConfig = map({
             numResonators: 2,
             distance: 2,
@@ -1918,16 +2067,16 @@
             for (const [index, row] of rows.entries()) {
                 setEquationError(index, '');
                 if (!row.enabled || row.weight === 0 || !row.text.trim()) continue;
-                const { equation: source, rotationDegrees: angle } = parseRotationWrapper(row.text.replace(/\s+/g, ''));
-                let func;
+                const { source, angle, parsed: ordinaryEquation } = equationSources.get(equationRows[index]);
+                let func = ordinaryEquation;
                 try {
                     if (isMandelbrotEquation(source)) func = createMandelbrotFunction(source, options);
                     else if (isJuliaEquation(source)) func = createJuliaFunction(source, options);
-                    else func = parseEquationString(source);
                 } catch (error) {
                     console.warn('Could not parse equation:', error);
                 }
-                if (func) parsed.push({ func, weight: row.weight, rotation: toRadians(angle) });
+                const rotation = toRadians(angle % 360 + row.rotationDegrees % 360);
+                if (func) parsed.push({ func, weight: row.weight, smoothing: row.smoothing, rotation });
                 else setEquationError(index, 'Invalid equation' + getEquationErrorDetails(source));
             }
             const single = parsed.length === 1 && parsed[0].weight === 1 ? parsed[0].func : null;
@@ -1985,11 +2134,8 @@
             }
         }
 
-        function paintGraph() {
-            // startLoading();
-            const canvas = document.getElementById('mainCanvas');
-
-            const graphConfig = {
+        function currentGraphConfig() {
+            return {
                 equationFunctions: getParsedEquations(),
                 combineMode: combineMode.get(),
                 fuzzyLevel: fuzzyLevel.get(),
@@ -2010,16 +2156,22 @@
                 maxOverride: maxOverride.get(),
                 rotationRadians: toRadians(rotationDegrees.get())
             };
+        }
+
+        function paintGraph() {
+            const canvas = document.getElementById('mainCanvas');
+            const graphConfig = currentGraphConfig();
             const graphResult = displayGraph(graphConfig, canvas);
             minVal.set(graphResult.min);
             maxVal.set(graphResult.max);
             pixelValuesStore.set(graphResult.pixelValues);
-            stopLoading();
+            if (isLoading.get()) stopLoading();
         }
 
         const paintGraphDebounced = debounceLatest(paintGraph, 1000);
 
         function scheduleRepaint() {
+            if (applyingAnimation) return;
             startLoading();
             paintGraphDebounced();
         }
@@ -2220,29 +2372,27 @@
               return new Promise(resolve => canvas.toBlob(resolve, type, quality));
             }
 
-            // Convert canvas into an in-memory PNG file
-            const imgBlob = await canvasToBlob(saveCanvas, 'image/png');
-
-            // Embed graph config data into the PNG file (so it can be re-opened in FuzzyGraph)
-            var graphConfig = getAppConfig();
-            graphConfig['rotationDegrees'] = rotationDegForSave;
-            graphConfig['zoom'] = finalZoom;
-            graphConfig['xCenter'] = parseFloat(sCX);
-            graphConfig['yCenter'] = parseFloat(sCY);
-            graphConfig['showAxes'] = saveShowAxes.get();
+            // Capture the rendered frame's settings before PNG encoding yields to animation.
+            const exportConfig = getAppConfig();
+            exportConfig['rotationDegrees'] = rotationDegForSave;
+            exportConfig['zoom'] = finalZoom;
+            exportConfig['xCenter'] = parseFloat(sCX);
+            exportConfig['yCenter'] = parseFloat(sCY);
+            exportConfig['showAxes'] = saveShowAxes.get();
 
             // Don't add advanced stuff if not in advanced mode
-            if (!graphConfig['advancedMode']) {
-                delete graphConfig['advancedMode'];
-                delete graphConfig['minOverride'];
-                delete graphConfig['maxOverride'];
+            if (!exportConfig['advancedMode'] && !exportConfig.animations.some(track => track.key === 'minOverride' || track.key === 'maxOverride')) {
+                delete exportConfig['advancedMode'];
+                delete exportConfig['minOverride'];
+                delete exportConfig['maxOverride'];
             }
 
             // Add some metadata
-            graphConfig['source'] = 'FuzzyGraph';
-            graphConfig['createdDate'] = new Date().toISOString().split('T')[0];
+            exportConfig['source'] = 'FuzzyGraph';
+            exportConfig['createdDate'] = new Date().toISOString().split('T')[0];
 
-            const imgBlobWithData = await addJsonITXtToPng(imgBlob, graphConfig);
+            const imgBlob = await canvasToBlob(saveCanvas, 'image/png');
+            const imgBlobWithData = await addJsonITXtToPng(imgBlob, exportConfig);
 
             const finalFilename = (filename && String(filename).trim() !== '')
                 ? filename
@@ -2515,14 +2665,14 @@
 
         minOverride.subscribe((minO) => {
             document.getElementById('minOverrideInput').value = minO;
-            const shouldEnable = minInputHasFocus || (minO != null && minO != '');
+            const shouldEnable = minInputHasFocus || (minO != null && minO !== '');
             setMinOverrideEnabled(shouldEnable);
             scheduleRepaint();
         });
 
         maxOverride.subscribe((maxO) => {
             document.getElementById('maxOverrideInput').value = maxO;
-            const shouldEnable = maxInputHasFocus || (maxO != null && maxO != '');
+            const shouldEnable = maxInputHasFocus || (maxO != null && maxO !== '');
             setMaxOverrideEnabled(shouldEnable);
             scheduleRepaint();
         });
@@ -2599,7 +2749,7 @@
         document.getElementById('minOverrideInput').addEventListener('blur', () => {
             minInputHasFocus = false;
             const minVal = minOverride.get();
-            const shouldEnable = minVal != null && minVal != '';
+            const shouldEnable = minVal != null && minVal !== '';
             setMinOverrideEnabled(shouldEnable);
         });
 
@@ -2615,7 +2765,7 @@
         document.getElementById('maxOverrideInput').addEventListener('blur', () => {
             maxInputHasFocus = false;
             const maxVal = maxOverride.get();
-            const shouldEnable = maxVal != null && maxVal != '';
+            const shouldEnable = maxVal != null && maxVal !== '';
             setMaxOverrideEnabled(shouldEnable);
         });
 
@@ -2624,7 +2774,7 @@
                 maxOverride.set('');
             }
 
-            const shouldEnable = maxInputHasFocus || (maxOverride.get() != null && maxOverride.get() != '');
+            const shouldEnable = maxInputHasFocus || (maxOverride.get() != null && maxOverride.get() !== '');
             setMaxOverrideEnabled(shouldEnable);
         });
 
@@ -2659,15 +2809,194 @@
         });
 
         const saveType = document.getElementById('saveType');
-        saveType.addEventListener('change', () => {
-            const isHtml = saveType.value === 'html';
-            document.getElementById('savePngOptions').hidden = isHtml;
-            document.getElementById('saveHtmlDescription').hidden = !isHtml;
-            document.getElementById('saveButtonLabel').textContent = isHtml ? 'Save HTML' : 'Save Image';
-        });
+        const saveButton = document.getElementById('saveImageButton');
+        const videoAnimation = document.getElementById('videoAnimation');
+        const videoResolution = document.getElementById('videoResolution');
+        const videoFps = document.getElementById('videoFps');
+        const videoCycles = document.getElementById('videoCycles');
+        const videoFilename = document.getElementById('videoFilename');
+        const videoSummary = document.getElementById('videoSummary');
+        const saveError = document.getElementById('saveError');
+        const videoPreview = document.getElementById('videoPreview');
+        const videoProgress = document.getElementById('videoProgress');
+        const videoProgressBar = document.getElementById('videoProgressBar');
+        const videoProgressText = document.getElementById('videoProgressText');
+        const cancelVideoButton = document.getElementById('cancelVideoButton');
+        const videoFields = [saveType, videoAnimation, videoResolution, videoFps, videoCycles, videoFilename,
+            ...document.querySelectorAll('#savePngOptions input, #savePngOptions button')];
+        let videoController = null;
 
-        document.getElementById('saveImageButton').addEventListener('click', () => {
+        function availableVideoTracks() {
+            const rows = equations.get();
+            return parameterControls.exportTracks().filter(track => !track.rowIndices ||
+                track.rowIndices.some(index => rows[index]?.enabled && rows[index]?.weight > 0));
+        }
+
+        function selectedVideoTracks() {
+            return availableVideoTracks().filter(track => videoAnimation.value === 'all' || track.id === videoAnimation.value);
+        }
+
+        function updateVideoAnimations() {
+            const previous = videoAnimation.value;
+            const tracks = availableVideoTracks();
+            videoAnimation.replaceChildren(new Option('All animations', 'all'),
+                ...tracks.map(track => new Option(track.label, track.id)));
+            videoAnimation.value = tracks.some(track => track.id === previous) ? previous : 'all';
+        }
+
+        function currentVideoPlan(tracks) {
+            return video_plan(tracks, {
+                width: Number(saveWidth.get()), height: Number(saveHeight.get()),
+                fps: videoFps.valueAsNumber, cycles: videoCycles.valueAsNumber
+            });
+        }
+
+        function updateVideoSummary() {
+            if (saveType.value !== 'video' || videoController) return;
+            try {
+                const tracks = selectedVideoTracks();
+                const plan = currentVideoPlan(tracks);
+                const timing = tracks.length > 1 ? ' Cycles use the longest selected animation.' : '';
+                videoSummary.textContent = `${plan.width} × ${plan.height} · ${plan.totalFrames} frames · ${Number(plan.duration.toFixed(2))} s.${timing} MP4 when supported, otherwise WebM.`;
+                saveButton.disabled = false;
+            } catch (error) {
+                videoSummary.textContent = error.message;
+                saveButton.disabled = true;
+            }
+        }
+
+        function applyVideoResolution() {
+            const target = videoResolution.value;
+            if (target !== 'custom') {
+                const aspect = canvas.width / canvas.height || 16 / 9;
+                const height = Number(target);
+                const dimensions = even_video_dimensions(height * aspect, height);
+                saveWidth.set(dimensions.width);
+                saveHeight.set(dimensions.height);
+            }
+            updateVideoSummary();
+        }
+
+        function syncSaveType() {
+            const isHtml = saveType.value === 'html';
+            const isVideo = saveType.value === 'video';
+            document.getElementById('savePngOptions').hidden = isHtml;
+            document.getElementById('saveVideoOptions').hidden = !isVideo;
+            document.getElementById('saveHtmlDescription').hidden = !isHtml;
+            document.getElementById('saveButtonLabel').textContent = isHtml ? 'Save HTML' : isVideo ? 'Save Video' : 'Save Image';
+            saveButton.disabled = false;
+            saveError.textContent = '';
+            if (isVideo) {
+                updateVideoAnimations();
+                applyVideoResolution();
+            }
+        }
+
+        function makeVideoFrameRenderer(surface, tracks, plan) {
+            const graph = {
+                ...currentGraphConfig(), xCenter: Number(saveCenterX.get()), yCenter: Number(saveCenterY.get()),
+                zoom: Number(saveZoom.get()), showAxes: saveShowAxes.get()
+            };
+            graph.yHeight = getYHeightFromZoom(graph.zoom);
+            if (![graph.xCenter, graph.yCenter, graph.yHeight].every(Number.isFinite) || graph.yHeight <= 0) {
+                throw new Error('Enter a finite center and a positive zoom.');
+            }
+            const values = new Map(parameterControls.values);
+            graph.equationFunctions = graph.equationFunctions.map(row => {
+                if (!row.func._parameterNames?.length) return row;
+                return { ...row, func: parseEquationString(row.func._source, values) ?? row.func };
+            });
+
+            return frame => {
+                const view = { ...graph };
+                for (const track of tracks) {
+                    const step = Math.floor(frame * track.speed / plan.fps) % animationPeriod(track);
+                    const value = animationValue(track, step);
+                    if (track.rowIndices) values.set(track.name, value);
+                    else if (track.key === 'rotationDegrees') {
+                        view.rotationRadians = toRadians(value);
+                        const center = rotatePointAroundOrigin(graph.xCenter, graph.yCenter, graph.rotationRadians - view.rotationRadians);
+                        view.xCenter = center.x;
+                        view.yCenter = center.y;
+                    } else if (track.key === 'zoom') {
+                        view.zoom = value;
+                        view.yHeight = getYHeightFromZoom(value);
+                    } else view[track.key] = value;
+                }
+                displayGraph(view, surface);
+            };
+        }
+
+        async function saveAnimationVideo() {
+            if (videoController) return;
+            saveError.textContent = '';
+            const controller = new AbortController();
+            try {
+                const tracks = selectedVideoTracks();
+                const plan = currentVideoPlan(tracks);
+                const surface = document.createElement('canvas');
+                surface.width = plan.width;
+                surface.height = plan.height;
+                const renderFrame = makeVideoFrameRenderer(surface, tracks, plan);
+                const preview = document.createElement('canvas');
+                preview.width = Math.min(480, plan.width);
+                preview.height = Math.max(1, Math.round(preview.width * plan.height / plan.width));
+                const previewContext = preview.getContext('2d');
+                const previewInterval = Math.max(1, Math.round(plan.fps / 10));
+                videoController = controller;
+                parameterControls.suspend(true);
+                for (const field of videoFields) field.disabled = true;
+                saveButton.disabled = true;
+                videoProgress.hidden = false;
+                videoProgressBar.value = 0;
+                videoProgressText.textContent = 'Preparing video…';
+                videoPreview.replaceChildren(preview);
+
+                const result = await record_video({
+                    canvas: surface, plan, signal: controller.signal,
+                    drawFrame(frame) {
+                        renderFrame(frame);
+                        if (frame % previewInterval === 0) {
+                            previewContext.drawImage(surface, 0, 0, preview.width, preview.height);
+                        }
+                    },
+                    onFormat(format) { videoFilename.value = video_filename(videoFilename.value, format.extension); },
+                    onProgress({ frame, total }) {
+                        videoProgressBar.value = frame / total;
+                        videoProgressText.textContent = `Exporting frame ${frame} / ${total}`;
+                    }
+                });
+                downloadBlob(result.blob, video_filename(videoFilename.value, result.format.extension));
+                videoController = null;
+                showSaveModal.set(false);
+            } catch (error) {
+                if (error.name === 'AbortError') saveError.textContent = 'Video export cancelled.';
+                else saveError.textContent = error.message;
+            } finally {
+                videoController = null;
+                parameterControls.suspend(false);
+                for (const field of videoFields) field.disabled = false;
+                videoProgress.hidden = true;
+                videoPreview.replaceChildren();
+                updateVideoSummary();
+            }
+        }
+
+        saveType.addEventListener('change', syncSaveType);
+        videoResolution.addEventListener('change', applyVideoResolution);
+        videoAnimation.addEventListener('change', updateVideoSummary);
+        videoFps.addEventListener('input', updateVideoSummary);
+        videoCycles.addEventListener('input', updateVideoSummary);
+        for (const id of ['saveWidthInput', 'saveHeightInput']) {
+            document.getElementById(id).addEventListener('input', () => {
+                if (saveType.value === 'video') videoResolution.value = 'custom';
+                requestAnimationFrame(updateVideoSummary);
+            });
+        }
+        cancelVideoButton.addEventListener('click', () => videoController?.abort());
+        saveButton.addEventListener('click', () => {
             if (saveType.value === 'html') downloadFuzzygraph(getAppConfig({ compact: false }));
+            else if (saveType.value === 'video') saveAnimationVideo();
             else saveImage();
         });
 
@@ -2818,7 +3147,8 @@
                 saveYHeight.set(getYHeightFromZoom(currentZoom));
                 saveShowAxes.set(showAxes.get());
                 saveDefaultConfig.set(true);
-            }
+                syncSaveType();
+            } else videoController?.abort();
         });
         showGotoModal.listen((visible) => {
             document.getElementById('gotoModal').classList.toggle('hidden', !visible);
@@ -3032,13 +3362,80 @@
 
         // CONTROL PANEL / Equations
         const equationList = document.getElementById('equationList');
+        const equationRows = [];
         const equationTemplate = document.getElementById('equationRowTemplate');
+        const parameterTemplate = document.getElementById('equationParameterTemplate');
+        const parameterControls = createEquationParameterControls(parameterTemplate, document.getElementById('animationList'), paintGraph, {
+            playAll: document.getElementById('animationPlayAll'),
+            pauseAll: document.getElementById('animationPauseAll')
+        });
+        const equationSources = new WeakMap();
+        const animationSettings = new Map([
+            ['colorStart', { name: 'Color start', store: colorStart, min: 0, max: 256 }],
+            ['hueShiftDegrees', { name: 'Hue shift', store: hueShiftDegrees, min: 0, max: 360 }],
+            ['saturationPercent', { name: 'Saturation', store: saturationPercent, min: -100, max: 100 }],
+            ['luminosityPercent', { name: 'Luminosity', store: luminosityPercent, min: -100, max: 100 }],
+            ['zoom', { name: 'Zoom', store: zoom, min: 1, max: 4, limitMin: 2 * yHeightAtZoom1 / Number.MAX_VALUE }],
+            ['rotationDegrees', { name: 'Rotation', store: rotationDegrees, min: 0, max: 360 }],
+            ['minOverride', { name: 'Min override', store: minOverride, min: 0, max: 1 }],
+            ['maxOverride', { name: 'Max override', store: maxOverride, min: 0, max: 1 }],
+            ['fuzzyLevel', { name: 'Fuzzy level', store: fuzzyLevel, min: 0, max: 100, limitMin: 0 }]
+        ]);
+        const animationSettingSelect = document.getElementById('animationSetting');
+
+        function addSettingAnimation(key, saved) {
+            const config = animationSettings.get(key);
+            if (!config) return;
+            const current = config.store.get();
+            const initial = current !== null && current !== '' && Number.isFinite(Number(current)) ? Number(current) :
+                key === 'minOverride' ? (minVal.get() ?? config.min) :
+                key === 'maxOverride' ? (maxVal.get() || config.max) : config.min;
+            const value = Math.max(config.limitMin ?? -Infinity, initial);
+            const min = Math.min(config.min, value);
+            const max = Math.max(config.max, value);
+            parameterControls.addSetting(key, config.name, { min, max, value, limitMin: config.limitMin }, next => {
+                applyingAnimation = true;
+                try { config.store.set(next); }
+                finally { applyingAnimation = false; }
+            }, saved);
+        }
+
+        for (const [key, { name, store }] of animationSettings) {
+            animationSettingSelect.add(new Option(name, key));
+            store.listen(value => {
+                if (!applyingAnimation && value !== null && value !== '') parameterControls.settingChanged(key, Number(value));
+            });
+        }
+        document.getElementById('addSettingAnimation').addEventListener('click', () => addSettingAnimation(animationSettingSelect.value));
+
+        for (const [sliderId, buttonId, name] of [
+            ['fuzzyInput', 'fuzzyLevelDisplay', 'fuzzy level'],
+            ['hueShiftInput', 'hueShiftDisplay', 'hue shift'],
+            ['saturationAdjustInput', 'saturationAdjustDisplay', 'saturation'],
+            ['luminosityAdjustInput', 'luminosityAdjustDisplay', 'luminosity'],
+            ['equationSmoothing', 'equationSmoothingValue', 'smoothing']
+        ]) {
+            const slider = document.getElementById(sliderId);
+            const button = document.getElementById(buttonId);
+            button.setAttribute('aria-label', `Enter exact ${name}`);
+            editExactValue(button, {
+                read: () => slider.value,
+                constraints: () => ({ min: slider.min, max: slider.max, step: slider.step }),
+                write(value) {
+                    slider.value = value;
+                    slider.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+        }
+
         const equationModal = document.getElementById('equationModal');
         const equationModalPanel = document.getElementById('equationModalPanel');
         const equationModalTextarea = document.getElementById('equationModalTextarea');
         const equationEnabled = document.getElementById('equationEnabled');
         const equationWeight = document.getElementById('equationWeight');
-        const equationWeightValue = document.getElementById('equationWeightValue');
+        const equationRotation = document.getElementById('equationRotation');
+        const equationSmoothing = document.getElementById('equationSmoothing');
+        const equationSmoothingValue = document.getElementById('equationSmoothingValue');
 
         const equationKeyboard = document.getElementById('equationKeyboard');
         const undoButton = document.getElementById('equationUndo');
@@ -3049,14 +3446,25 @@
         let activeEquationRow = null;
         let lastEquationIndex = 0;
         let modalEquationIndex = 0;
-        let draftWeight = 1;
+
+        function fitEquationModalTextarea() {
+            if (!showEquationModal.get()) return;
+            equationModalTextarea.style.height = 'auto';
+            const borders = equationModalTextarea.offsetHeight - equationModalTextarea.clientHeight;
+            equationModalTextarea.style.height = `${equationModalTextarea.scrollHeight + borders}px`;
+        }
+        const needsTextareaSizing = !CSS.supports('field-sizing', 'content');
+        if (needsTextareaSizing) {
+            equationModalTextarea.addEventListener('input', fitEquationModalTextarea);
+            window.addEventListener('resize', fitEquationModalTextarea);
+        }
 
         function equationInput(index = lastEquationIndex) {
-            return equationList.children[index]?.querySelector('.equation-input');
+            return equationRows[index]?.querySelector('.equation-input');
         }
 
         function setEquationError(index, message) {
-            const row = equationList.children[index];
+            const row = equationRows[index];
             if (!row) return;
             row.querySelector('.equation-error').textContent = message;
             const input = row.querySelector('.equation-input');
@@ -3158,7 +3566,9 @@
             const index = after + 1;
             if (rows[index]?.text !== '') {
                 rows.splice(index, 0, createEquation());
-                equationList.insertBefore(makeEquationRow(), equationList.children[index] ?? null);
+                const row = makeEquationRow();
+                equationRows.splice(index, 0, row);
+                equationList.append(row);
                 unmodifiedCymaticsEquation.set(false);
                 equations.set(rows);
             }
@@ -3167,20 +3577,40 @@
 
         function deleteEquation(index) {
             const rows = equations.get().filter((_, position) => position !== index);
-            equationList.children[index].remove();
+            equationRows.splice(index, 1)[0].remove();
             unmodifiedCymaticsEquation.set(false);
             equations.set(rows.length ? rows : [createEquation()]);
             lastEquationIndex = Math.min(index, equations.get().length - 1);
-            equationList.children[lastEquationIndex].querySelector('.equation-settings').focus();
+            equationRows[lastEquationIndex].querySelector('.equation-settings').focus();
+        }
+
+        function updateEquationSource(element, text) {
+            const previous = equationSources.get(element);
+            if (previous?.text === text) return;
+            const { equation: source, rotationDegrees: angle } = parseRotationWrapper(text);
+            const preset = isMandelbrotEquation(source) || isJuliaEquation(source);
+            let parsed = null;
+            if (source && !preset) {
+                try {
+                    parsed = parseEquationString(source, parameterControls.values);
+                } catch (error) {
+                    console.warn('Could not parse equation:', error);
+                }
+            }
+            equationSources.set(element, { text, source, angle, parsed });
+            if (parsed || !source || preset) {
+                parameterControls.sync(element, parsed?._parameterNames ?? []);
+            }
         }
 
         function renderEquationRows(rows) {
-            if (equationList.children.length !== rows.length) {
-                equationList.replaceChildren(...rows.map(makeEquationRow));
+            if (equationRows.length !== rows.length) {
+                equationRows.splice(0, equationRows.length, ...rows.map(makeEquationRow));
+                equationList.replaceChildren(...equationRows);
                 lastEquationIndex = Math.min(lastEquationIndex, rows.length - 1);
             }
             for (const [index, { text, enabled, weight }] of rows.entries()) {
-                const row = equationList.children[index];
+                const row = equationRows[index];
                 row.dataset.equationIndex = index;
                 const input = row.querySelector('.equation-input');
                 const settings = row.querySelector('.equation-settings');
@@ -3195,8 +3625,34 @@
                 const remove = row.querySelector('.equation-delete');
                 remove.title = `Delete equation ${index + 1}`;
                 remove.setAttribute('aria-label', remove.title);
+                updateEquationSource(row, text);
                 setEquationError(index, '');
             }
+            const focused = document.activeElement;
+            const wasEditing = focused.matches('.equation-input');
+            const selection = wasEditing ? [focused.selectionStart, focused.selectionEnd, focused.selectionDirection] : null;
+            const groups = parameterControls.groupRows(equationRows);
+            let next = equationList.firstElementChild;
+            for (const group of groups) {
+                for (const [index, row] of group.entries()) {
+                    row.toggleAttribute('data-shared-group', group.length > 1);
+                    row.toggleAttribute('data-group-start', index === 0);
+                    if (row !== next) equationList.insertBefore(row, next);
+                    next = row.nextElementSibling;
+                }
+            }
+            if (wasEditing && focused.isConnected && document.activeElement !== focused) {
+                focused.focus({ preventScroll: true });
+                focused.setSelectionRange(...selection);
+            }
+        }
+
+        function restoreEquations(rows) {
+            hideEquationKeyboard();
+            equationRows.length = 0;
+            equationList.replaceChildren();
+            parameterControls.resetEquations(rows);
+            equations.set(rows);
         }
 
         equations.subscribe(rows => {
@@ -3276,9 +3732,11 @@
                 equationModalTextarea.setSelectionRange(row.text.length, row.text.length);
                 editorHistories.delete(equationModalTextarea);
                 equationEnabled.setAttribute('aria-checked', String(row.enabled));
-                draftWeight = row.weight;
-                equationWeight.value = draftWeight;
-                equationWeightValue.value = String(draftWeight);
+                equationWeight.value = row.weight;
+                equationRotation.value = row.rotationDegrees;
+                equationSmoothing.value = row.smoothing;
+                equationSmoothingValue.textContent = `${row.smoothing}%`;
+                if (needsTextareaSizing) fitEquationModalTextarea();
                 equationModalTextarea.focus();
             } else {
                 hideEquationKeyboard();
@@ -3288,21 +3746,24 @@
 
         function closeEquationModal() {
             showEquationModal.set(false);
-            equationList.children[modalEquationIndex]?.querySelector('.equation-settings').focus();
+            equationRows[modalEquationIndex]?.querySelector('.equation-settings').focus();
         }
         document.getElementById('equationModalClose').addEventListener('click', closeEquationModal);
         equationEnabled.addEventListener('click', () => {
             equationEnabled.setAttribute('aria-checked', String(equationEnabled.getAttribute('aria-checked') !== 'true'));
         });
-        equationWeight.addEventListener('input', () => {
-            draftWeight = equationWeight.valueAsNumber;
-            equationWeightValue.value = String(draftWeight);
+        for (const input of [equationWeight, equationRotation]) {
+            input.addEventListener('focus', hideEquationKeyboard);
+        }
+        equationSmoothing.addEventListener('input', () => {
+            equationSmoothingValue.textContent = `${equationSmoothing.value}%`;
         });
         document.getElementById('equationModalRemove').addEventListener('click', () => {
             showEquationModal.set(false);
             deleteEquation(modalEquationIndex);
         });
         document.getElementById('equationModalUpdate').addEventListener('click', () => {
+            if (!equationWeight.reportValidity() || !equationRotation.reportValidity()) return;
             const editor = equationInput(modalEquationIndex);
             if (editor.value !== equationModalTextarea.value) {
                 // Keep the settings edit as one undo step in the inline equation.
@@ -3313,7 +3774,9 @@
             updateEquation(modalEquationIndex, {
                 text: editor.value,
                 enabled: equationEnabled.getAttribute('aria-checked') === 'true',
-                weight: draftWeight
+                weight: equationWeight.valueAsNumber,
+                rotationDegrees: equationRotation.valueAsNumber,
+                smoothing: equationSmoothing.valueAsNumber
             });
             closeEquationModal();
         });
@@ -3324,7 +3787,7 @@
 
         // CONTROL PANEL / Fuzzy
         fuzzyLevel.subscribe((fuzzyVal) => {
-            document.getElementById('fuzzyLevelDisplay').textContent = parseInt(fuzzyVal) + '%';
+            document.getElementById('fuzzyLevelDisplay').textContent = formatNumber(Number(fuzzyVal)) + '%';
             document.getElementById('fuzzyInput').value = fuzzyVal;
             scheduleRepaint();
         });
@@ -3908,13 +4371,17 @@
             let hasAny = false;
             for (const [cyKey, configKey] of Object.entries(CY_PARAM_MAP)) {
                 if (params[cyKey] !== null && typeof params[cyKey] !== 'undefined') {
-                    mapped[configKey] = params[cyKey];
-                    hasAny = true;
+                    const value = cymaticsWaveKeys.includes(configKey)
+                        ? parseCymaticsWaveValue(String(params[cyKey])) : params[cyKey];
+                    if (value !== undefined) {
+                        mapped[configKey] = value;
+                        hasAny = true;
+                    }
                 }
             }
             if (!hasAny) return null;
             // Older saved images and links have no waveform; they used sinc.
-            if (mapped.waveform !== 'sine' && mapped.waveform !== 'sinc') {
+            if (!CYMATICS_WAVEFORMS.includes(mapped.waveform)) {
                 mapped.waveform = 'sinc';
             }
             return mapped;
@@ -3922,7 +4389,12 @@
 
         function getAppConfig({ compact = true } = {}) {
             var graphConfig = {
-                equations: equations.get(),
+                equations: equations.get().map(({ parameters: savedParameters, ...equation }, index) => {
+                    const row = equationRows[index];
+                    const parameters = parameterControls.snapshot(row, !compact);
+                    return parameters.length ? { ...equation, parameters } : equation;
+                }),
+                animations: parameterControls.settingsSnapshot(!compact),
                 combineMode: combineMode.get(),
                 max_iterations: max_iterations.get(),
                 threshold: threshold.get(),
@@ -3947,11 +4419,13 @@
             };
 
             const canRebuildCymaticsEquation = unmodifiedCymaticsEquation.get() && equations.get().length === 1 &&
-                equations.get()[0].enabled && equations.get()[0].weight === 1;
+                equations.get()[0].enabled && equations.get()[0].weight === 1 && equations.get()[0].smoothing === 0 && equations.get()[0].rotationDegrees === 0;
             if (!compact || canRebuildCymaticsEquation) {
                 Object.assign(graphConfig, flattenCymaticsConfig(cymaticsConfig.get()));
             }
-            if (compact && canRebuildCymaticsEquation) delete graphConfig.equations;
+            if (compact && canRebuildCymaticsEquation && !graphConfig.equations[0].parameters?.length) {
+                delete graphConfig.equations;
+            }
             if (!compact) {
                 graphConfig.juliaCReal = juliaCReal.get();
                 graphConfig.juliaCImag = juliaCImag.get();
@@ -3997,9 +4471,7 @@
                 ? parseRotationWrapper(configObj.equation) : null;
             if (Array.isArray(configObj.equations) || legacy) {
                 unmodifiedCymaticsEquation.set(false);
-                hideEquationKeyboard();
-                equationList.replaceChildren();
-                equations.set(normalizeEquations(Array.isArray(configObj.equations) ? configObj.equations : legacy.equation));
+                restoreEquations(normalizeEquations(Array.isArray(configObj.equations) ? configObj.equations : legacy.equation));
             }
             if (legacy || Array.isArray(configObj.equations) || configObj.combineMode !== undefined) {
                 combineMode.set(COMBINE_MODES.includes(configObj.combineMode) ? configObj.combineMode : DEFAULT_COMBINE_MODE);
@@ -4072,11 +4544,16 @@
                 if (!Array.isArray(configObj.equations)) {
                     // Older compact saves reconstruct their equation from the generator settings.
                     const cymaticsEqStr = get_cymatics_equation_generator(cymaticsConfig.get());
-                    hideEquationKeyboard();
-                    equationList.replaceChildren();
-                    equations.set([createEquation(cymaticsEqStr)]);
+                    restoreEquations([createEquation(cymaticsEqStr)]);
                     combineMode.set(DEFAULT_COMBINE_MODE);
                     unmodifiedCymaticsEquation.set(true);
+                }
+            }
+
+            if (legacy || Array.isArray(configObj.equations) || Object.hasOwn(configObj, 'animations')) {
+                parameterControls.clearSettings();
+                if (Array.isArray(configObj.animations)) {
+                    for (const saved of configObj.animations) if (saved) addSettingAnimation(saved.key, saved);
                 }
             }
 
@@ -4104,10 +4581,10 @@
         function getShareUrl() {
             var appConfig = getAppConfig();
 
-            if (appConfig['minOverride'] == null || appConfig['minOverride'] == '') {
+            if (appConfig['minOverride'] == null || appConfig['minOverride'] === '') {
                 appConfig['minOverride'] = minVal.get();
             }
-            if (appConfig['maxOverride'] == null || appConfig['maxOverride'] == '') {
+            if (appConfig['maxOverride'] == null || appConfig['maxOverride'] === '') {
                 appConfig['maxOverride'] = maxVal.get();
             }
 
@@ -4203,6 +4680,17 @@
             ctx.arc(cx, cy, 4, 0, 2 * Math.PI);
             ctx.fill();
         });
+    }
+
+    function parseCymaticsWaveValue(input) {
+        const text = input.trim();
+        if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) {
+            const number = Number(text);
+            return Number.isFinite(number) ? number : undefined;
+        }
+        if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(text)) return undefined;
+        const names = parseEquationString(`y=${text}`)?._parameterNames;
+        return names?.length === 1 && names[0] === text ? text : undefined;
     }
 
     function get_cymatics_equation_generator(cfg) {
@@ -4385,9 +4873,7 @@
 
         const numInput = document.getElementById('numResonatorsInput');
         const distanceInput = document.getElementById('distanceInput');
-        const amplitudeInput = document.getElementById('amplitudeInput');
-        const frequencyInput = document.getElementById('frequencyInput');
-        const phaseInput = document.getElementById('phaseInput');
+        const waveInputs = new Map(cymaticsWaveKeys.map(key => [key, document.getElementById(`${key}Input`)]));
         const combineInput = document.getElementById('combineOperatorInput');
         const rotateInput = document.getElementById('rotateRadiansInput');
         const waveformInput = document.getElementById('waveformInput');
@@ -4396,9 +4882,7 @@
         const initial = cymaticsConfig.get();
         numInput.value = initial.numResonators;
         distanceInput.value = initial.distance;
-        amplitudeInput.value = initial.amplitude;
-        frequencyInput.value = initial.frequency;
-        phaseInput.value = initial.phase;
+        for (const input of waveInputs.values()) input.addEventListener('input', () => input.setCustomValidity(''));
         combineInput.value = initial.combineOperator;
         rotateInput.value = initial.rotateRadians;
         waveformInput.value = initial.waveform;
@@ -4408,6 +4892,10 @@
             if (!modal) return;
             if (isOpen) {
                 modal.classList.remove('hidden');
+                for (const [key, input] of waveInputs) {
+                    input.value = cymaticsConfig.get()[key];
+                    input.setCustomValidity('');
+                }
                 openEquationGenerator(numInput);
                 drawResonatorPointsOnCanvas('resonatorCanvas', cymaticsConfig.get());
             } else {
@@ -4442,15 +4930,6 @@
         distanceInput.addEventListener('input', (e) => {
             cymaticsConfig.setKey('distance', Number(e.target.value || 0));
         });
-        amplitudeInput.addEventListener('input', (e) => {
-            cymaticsConfig.setKey('amplitude', Number(e.target.value || 0));
-        });
-        frequencyInput.addEventListener('input', (e) => {
-            cymaticsConfig.setKey('frequency', Number(e.target.value || 0));
-        });
-        phaseInput.addEventListener('input', (e) => {
-            cymaticsConfig.setKey('phase', Number(e.target.value || 0));
-        });
         combineInput.addEventListener('change', (e) => {
             cymaticsConfig.setKey('combineOperator', e.target.value);
         });
@@ -4470,7 +4949,18 @@
         // Insert equation button: use store-backed function, then close modal
         if (insertBtn) {
             insertBtn.addEventListener('click', () => {
-                const cfg = cymaticsConfig.get();
+                const wave = {};
+                for (const [key, input] of waveInputs) {
+                    const value = parseCymaticsWaveValue(input.value);
+                    if (value === undefined) {
+                        input.setCustomValidity('Enter a number or an equation variable such as p.');
+                        input.reportValidity();
+                        return;
+                    }
+                    wave[key] = value;
+                }
+                const cfg = { ...cymaticsConfig.get(), ...wave };
+                cymaticsConfig.set(cfg);
                 const cymaticsEqStr = get_cymatics_equation_generator(cfg);
                 insertGeneratedEquation(cymaticsEqStr);
                 unmodifiedCymaticsEquation.set(generatorEditor !== equationModalTextarea && equations.get().length === 1);
