@@ -7,6 +7,7 @@ const math = create(all);
 // import { evaluate_cmap } from './js-colormaps.js';
 import { getMatplotlibColormap } from './ga_color.js';
 import { compileEquationToGLSL, COMPLEX_GLSL } from './equation_glsl.js';
+import { combineEquationValues, DEFAULT_COMBINE_MODE, RESIDUAL_LIMIT } from './equations.js';
 
 export const ZOOM_RATE = 1.5;
 export const MAX_FUZZY = 200;
@@ -25,8 +26,8 @@ export function parseMandelbrotParams(eqStr, { defaultMax = 1000, defaultThresho
   const maxMatch = eqStr.match(/max_iterations\s*=\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i);
   const thresholdMatch = eqStr.match(/threshold\s*=\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i);
 
-  const parsedMax = Number(maxMatch && maxMatch[1]);
-  const parsedThreshold = Number(thresholdMatch && thresholdMatch[1]);
+  const parsedMax = Number(maxMatch?.[1]);
+  const parsedThreshold = Number(thresholdMatch?.[1]);
 
   const maxVal = Number.isFinite(parsedMax) ? parsedMax : defaultMax;
   const thresholdVal = Number.isFinite(parsedThreshold) ? parsedThreshold : defaultThreshold;
@@ -67,10 +68,10 @@ export function parseJuliaParams(
   const cReMatch = eqStr.match(/c_re\s*=\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i);
   const cImMatch = eqStr.match(/c_im\s*=\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i);
 
-  const parsedMax = Number(maxMatch && maxMatch[1]);
-  const parsedThreshold = Number(thresholdMatch && thresholdMatch[1]);
-  const parsedCRe = Number(cReMatch && cReMatch[1]);
-  const parsedCIm = Number(cImMatch && cImMatch[1]);
+  const parsedMax = Number(maxMatch?.[1]);
+  const parsedThreshold = Number(thresholdMatch?.[1]);
+  const parsedCRe = Number(cReMatch?.[1]);
+  const parsedCIm = Number(cImMatch?.[1]);
 
   const maxVal = Number.isFinite(parsedMax) ? parsedMax : defaultMax;
   const thresholdVal = Number.isFinite(parsedThreshold) ? parsedThreshold : defaultThreshold;
@@ -275,7 +276,7 @@ function glslNumber(val) {
   if (!Number.isFinite(num)) {
     throw new Error(`Non-finite numeric literal: ${val}`);
   }
-  if (Number.isInteger(num)) {
+  if (Number.isInteger(num) && !/e/i.test(String(num))) {
     return `${num}.0`;
   }
   return `${num}`;
@@ -393,13 +394,48 @@ ${smoothLogic}
 }`;
 }
 
-function buildEvalShader(eqStr, isPolar) {
-  const compiled = compileEquationToGLSL(eqStr);
-  const polarPrelude = isPolar ? `
-  float r = length(vec2(x, y));
-  float t = atan(y, x);
-  if (t < 0.0) { t += 6.28318530718; }
-` : '';
+function buildResidualFunction(func, index) {
+  const compiled = compileEquationToGLSL(func._source);
+  const polarPrelude = func._isPolar ? `
+    float r = length(vec2(x, y));
+    float t = atan(y, x);
+    if (t < 0.0) { t += 6.28318530718; }
+  ` : '';
+  return `
+float equation${index}(float x, float y) {
+${polarPrelude}
+${compiled.statements}
+  return ${compiled.expression};
+}`;
+}
+
+function buildEvalShader(equations, mode) {
+  const functions = equations.map(({ func }, index) => buildResidualFunction(func, index));
+  const limit = glslNumber(RESIDUAL_LIMIT);
+  let combination = 'float val = equation0(x, y);';
+  if (mode) {
+    const initial = mode === 'overlay' ? limit : '0.0';
+    const combine = {
+      multiply: 'if (residual == 0.0) { outColor = vec4(0.0, 0.0, 0.0, 1.0); return; } val += weight * log(residual);',
+      overlay: 'val = min(val, residual * weight);',
+      intersection: 'val = max(val, residual * weight);',
+      addition: 'val = val + residual * weight;',
+    }[mode];
+    const terms = equations.map(({ weight, rotation = 0 }, index) => {
+      const cosine = glslNumber(Math.cos(rotation)), sine = glslNumber(-Math.sin(rotation));
+      return `{
+        float residual = equation${index}(x * (${cosine}) - y * (${sine}), x * (${sine}) + y * (${cosine}));
+        residual = isnan(residual) ? ${limit} : min(residual, ${limit});
+        float weight = ${glslNumber(weight)};
+        ${combine}
+      }`;
+    });
+    combination = `
+      float val = ${initial};
+      ${terms.join('\n')}
+      ${mode === 'multiply' ? `val = exp(min(val, log(${limit}))); ` : `val = min(val, ${limit});`}
+    `;
+  }
   return `#version 300 es
 precision highp float;
 in vec2 vUv;
@@ -408,18 +444,14 @@ uniform vec2 uResolution;
 uniform vec4 uBounds;
 uniform vec2 uRotation;
 ${COMPLEX_GLSL}
-float evalEquation(float x, float y) {
-${polarPrelude}
-${compiled.statements}
-  return ${compiled.expression};
-}
+${functions.join('\n')}
 void main() {
   vec2 frag = gl_FragCoord.xy;
   float rawX = mix(uBounds.x, uBounds.y, frag.x / uResolution.x);
   float rawY = mix(uBounds.z, uBounds.w, (uResolution.y - frag.y) / uResolution.y);
   float x = rawX * uRotation.x - rawY * uRotation.y;
   float y = rawX * uRotation.y + rawY * uRotation.x;
-  float val = abs(evalEquation(x, y));
+  ${combination}
   outColor = vec4(val, 0.0, 0.0, 1.0);
 }`;
 }
@@ -478,14 +510,13 @@ function ensureValueResources(gl, width, height) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
 
-function getEvalProgram(gl, eqStr, isPolar) {
-  if (glState.evalProgram && glState.evalProgram._eqStr === eqStr && glState.evalProgram._isPolar === isPolar) {
-    return glState.evalProgram;
-  }
-  const fragSrc = buildEvalShader(eqStr, isPolar);
-  const program = createProgram(gl, VERT_SRC, fragSrc);
-  program._eqStr = eqStr;
-  program._isPolar = isPolar;
+function getEvalProgram(gl, equations, mode) {
+  const key = JSON.stringify([mode, equations.map(({ func, weight, rotation }) =>
+    [func._source, func._isPolar, weight, rotation])]);
+  if (glState.evalProgram?._equationsKey === key) return glState.evalProgram;
+  const program = createProgram(gl, VERT_SRC, buildEvalShader(equations, mode));
+  if (glState.evalProgram) gl.deleteProgram(glState.evalProgram);
+  program._equationsKey = key;
   glState.evalProgram = program;
   return program;
 }
@@ -564,10 +595,14 @@ function evaluateEquationToTexture(func, windowBounds, canvasWidth, canvasHeight
   if (!func || !func._source || func._isJsFunction) {
     throw new Error('Equation source unavailable for GPU evaluation.');
   }
+  return evaluateResidualsToTexture([{ func }], null, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta);
+}
+
+function evaluateResidualsToTexture(equations, mode, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta) {
   ensureGL(canvasWidth, canvasHeight);
   const gl = glState.gl;
   ensureValueResources(gl, canvasWidth, canvasHeight);
-  const program = getEvalProgram(gl, func._source, func._isPolar);
+  const program = getEvalProgram(gl, equations, mode);
 
   gl.useProgram(program);
   gl.bindVertexArray(glState.vao);
@@ -655,16 +690,18 @@ export function calculateFuncForWindow(func, windowBounds, canvasWidth, canvasHe
   const sinTheta = hasRotation ? -Math.sin(rotationRadians) : 0;
   const useSmoothColoring = Number.isFinite(zoomLevel) && zoomLevel > 5000;
 
-  try {
-    return evaluateEquationToTexture(func, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta, useSmoothColoring);
-  } catch (err) {
-    console.warn('Falling back to CPU evaluation:', err);
+  if (typeof document !== 'undefined') {
+    try {
+      return evaluateEquationToTexture(func, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta, useSmoothColoring);
+    } catch (error) {
+      console.warn('Falling back to CPU evaluation:', error);
+    }
   }
 
   var pixelToXMapper = makeLinearMapper([0, canvasWidth], [windowBounds['xMin'], windowBounds['xMax']], false);
   var pixelToYMapper = makeLinearMapper([canvasHeight, 0], [windowBounds['yMin'], windowBounds['yMax']], false);
-  var minValue = 9999999;
-  var maxValue = -9999999;
+  let minValue = Infinity;
+  let maxValue = -Infinity;
   var pixelValues = new Float32Array(canvasWidth * canvasHeight);
   const fallbackFunc = func && func._isMandelbrot
     ? buildMandelbrotCpuEvaluator(func)
@@ -672,28 +709,61 @@ export function calculateFuncForWindow(func, windowBounds, canvasWidth, canvasHe
       ? buildJuliaCpuEvaluator(func)
       : func;
 
-  for (var pixelX = 0; pixelX < canvasWidth; pixelX++) {
-    for (var pixelY = 0; pixelY < canvasHeight; pixelY++) {
-      var x = pixelToXMapper(pixelX);
-      var y = pixelToYMapper(pixelY);
+  for (let pixelY = 0; pixelY < canvasHeight; pixelY++) {
+    const y = pixelToYMapper(pixelY + 0.5);
+    for (let pixelX = 0; pixelX < canvasWidth; pixelX++) {
+      const x = pixelToXMapper(pixelX + 0.5);
       const rotatedX = hasRotation ? (x * cosTheta - y * sinTheta) : x;
       const rotatedY = hasRotation ? (x * sinTheta + y * cosTheta) : y;
-      var result = fallbackFunc(rotatedX, rotatedY);
-      if (result > maxValue) {
-        maxValue = result;
+      const value = Math.abs(fallbackFunc(rotatedX, rotatedY));
+      pixelValues[pixelY * canvasWidth + pixelX] = value;
+      if (Number.isFinite(value)) {
+        if (value > maxValue) maxValue = value;
+        if (value < minValue) minValue = value;
       }
-      if (result < minValue) {
-        minValue = result;
-      }
+    }
+  }
+  return { pixelValues, max: Number.isFinite(maxValue) ? maxValue : 0,
+    min: Number.isFinite(minValue) ? minValue : 0, fromGPU: false };
+}
 
-      pixelValues[(pixelY * canvasWidth) + pixelX] = Math.abs(result);
+export function calculateEquationsForWindow(equations, mode, bounds, width, height, rotation = 0, zoom = 1) {
+  mode ??= DEFAULT_COMBINE_MODE;
+  equations = equations.filter(row => row.weight !== 0);
+  if (!equations.length) return { pixelValues: [], min: 0, max: 0, fromGPU: false };
+  if (equations.length === 1 && equations[0].weight === 1) {
+    const [row] = equations;
+    return calculateFuncForWindow(row.func, bounds, width, height, rotation + (row.rotation ?? 0), zoom);
+  }
+
+  // Ordinary equations share a fragment shader and require only one readback.
+  if (typeof document !== 'undefined' && equations.every(({ func, weight }) =>
+    func._source && !func._isJsFunction && !func._isJulia && !func._isMandelbrot && Number.isFinite(Math.fround(weight)))) {
+    try {
+      return evaluateResidualsToTexture(equations, mode, bounds, width, height, Math.cos(rotation), -Math.sin(rotation));
+    } catch (error) {
+      console.warn('Combining separately rendered equation fields:', error);
     }
   }
 
-  return {'pixelValues': pixelValues, 'max': maxValue, 'min': minValue, fromGPU: false};
+  // Fractal presets and CPU-only equations keep their existing evaluation paths.
+  const fields = equations.map(row =>
+    calculateFuncForWindow(row.func, bounds, width, height, rotation + (row.rotation ?? 0), zoom).pixelValues);
+  const weights = equations.map(row => row.weight);
+  const values = new Array(equations.length);
+  const pixelValues = new Float32Array(width * height);
+  let min = Infinity, max = -Infinity;
+  for (let pixel = 0; pixel < pixelValues.length; pixel++) {
+    for (let row = 0; row < fields.length; row++) values[row] = fields[row][pixel];
+    const value = combineEquationValues(values, weights, mode);
+    pixelValues[pixel] = value;
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
+  return { pixelValues, min, max, fromGPU: false };
 }
 
-// // // // // // // Display Graph
+// Display Graph
 
 export function drawAxes(canvas, xCenter, yCenter, xMin, xMax, yMin, yMax, options = {}) {
   const ctx = canvas.getContext('2d');
@@ -1103,12 +1173,21 @@ export function displayGraph(graphParams, canvasElem) {
       canvasWidth,
       canvasHeight);
 
-  var pixelValues = calculateFuncForWindow(graphParams['equationFunction'],
-      windowBounds,
-      canvasWidth,
-      canvasHeight,
-      graphParams['rotationRadians'],
-      graphParams['zoom']);
+  const equations = graphParams.equationFunctions;
+  if (equations?.length === 0) {
+    const context = canvasElem.getContext('2d');
+    context.clearRect(0, 0, canvasWidth, canvasHeight);
+    if (graphParams.showAxes) {
+      drawAxes(canvasElem, graphParams.xCenter, graphParams.yCenter,
+        windowBounds.xMin, windowBounds.xMax, windowBounds.yMin, windowBounds.yMax);
+    }
+    return { pixelValues: [], min: 0, max: 0, fromGPU: false };
+  }
+  const pixelValues = equations
+    ? calculateEquationsForWindow(equations, graphParams.combineMode, windowBounds, canvasWidth, canvasHeight,
+      graphParams.rotationRadians, graphParams.zoom)
+    : calculateFuncForWindow(graphParams.equationFunction, windowBounds, canvasWidth, canvasHeight,
+      graphParams.rotationRadians, graphParams.zoom);
 
   var minVal = pixelValues['min'];
   var maxVal = pixelValues['max'];

@@ -4,14 +4,16 @@
 
 # Features
 
-- Visualizes graphs as colorful gradients (with many colormaps available)
+- Visualizes graphs as colorful gradients, with weighted equation rows and Multiply, Overlay, Intersection, and Addition combine modes.
 - FuzzyGraph is a [Single-File Web App](https://gods.art/articles/single_file_web_apps.html) - a single fully self-contained HTML file (with no external dependencies) which can downloaded and run offline
 - No sign-ups or user tracking (no cookies, no analytics code, etc)
 - Saves images with equation and graph configuration (including pan, zoom, color map, etc) embedded in the saved PNG file such that images exported fom FuzzyGraph can be opened (which loads the config from the PNG image metadata).
+- Save as **HTML (Full app)** to download an offline copy that opens with the current equations, graph view, and settings.
 - Share links (which embeds the graph config in url parameters)
-- Digital Cymatics Equation Generator (Equation → + → ψ)
-- Mandelbrot Set visaulizer (Equation → + → Mandelbrot)
-- Julia Set visualizer (Equation → + → Julia)
+- Each equation has a settings button for editing, enabling, weighting, and removing it.
+- Focus an equation to show the virtual keyboard with math keys, undo and redo, and generators for Digital Cymatics, Mandelbrot, and Julia.
+
+Use `./do_build.sh` to build the current app and its versioned page `dist/v5.html`. The build copies the archived v4.6.4 app to `dist/v4.html`. Version 5 also reads older single-equation PNG files and share links.
 
 # Roadmap
 

@@ -197,3 +197,5 @@ cython_debug/
 .DS_Store
 node_modules
 prototypes
+.parcel-cache
+
