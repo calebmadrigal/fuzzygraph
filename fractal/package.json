@@ -1,0 +1,32 @@
+{
+  "name": "fuzzygraph-fractal",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "parcel build src/index.html --no-source-maps --dist-dir dist",
+    "postbuild": "node scripts/check-build.cjs",
+    "dev": "parcel src/index.html --port 1236",
+    "serve": "python3 -m http.server 8000 --directory dist",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "mathjs": "14.6.0",
+    "mediabunny": "1.66.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.12",
+    "parcel": "2.16.4",
+    "tailwindcss": "4.1.12"
+  },
+  "targets": {
+    "browser": {
+      "context": "browser",
+      "includeNodeModules": true,
+      "distDir": "dist",
+      "outputFormat": "esmodule",
+      "isLibrary": false,
+      "optimize": true
+    }
+  }
+}

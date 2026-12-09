@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore, animate, and fly through editable fractals in a single-file web app.">
+    <meta name="theme-color" content="#1f2937">
+    <title>FuzzyGraph / Fractal</title>
+    <link rel="icon" type="image/png" href="data:image/png;base64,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">
+    <style>@import "./input.css";</style>
+    <script id="savedProject" type="application/json">null</script>
+</head>
+<body>
+    <header>
+        <div class="brand-group"><h1 class="logo">FuzzyGraph / Fractal</h1>
+            <div class="download-app"><button id="downloadAppButton" aria-label="Download offline copy" aria-describedby="downloadAppTooltip">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+            </button><span id="downloadAppTooltip" class="download-tooltip" role="tooltip">Download FuzzyGraph / Fractal (a single HTML file).</span></div>
+        </div>
+        <nav id="navigation" aria-label="Main navigation"><button id="showShareButton" data-action="share" title="Share"><span>Share</span><svg class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+                            <path style="fill: none; stroke: rgb(255, 255, 255); stroke-linecap: round; stroke-width: 40px;" d="M 71.335 351.263 C 71.335 351.263 220.824 546.123 425.655 354.919"/>
+                            <path style="fill: none; stroke: rgb(255, 255, 255); stroke-linecap: round; stroke-width: 40px;" d="M 244.441 337.303 L 247.495 57.542"/>
+                            <path style="fill: none; stroke: rgb(255, 255, 255); stroke-linecap: round; stroke-width: 40px;" d="M 245.927 57.667 C 245.927 57.667 233.676 153.919 163.023 157.325"/>
+                            <path style="fill: none; stroke: rgb(255, 255, 255); stroke-linecap: round; transform-box: fill-box; transform-origin: 50% 50%; stroke-width: 40px;" d="M 324.455 177.087 C 324.455 177.087 314.941 85.607 244.288 82.201" transform="matrix(-1, 0, 0, -1, 4.432068, -20.892017)"/>
+                        </svg></button><button id="showSaveButton" data-action="save" title="Save"><span>Save</span><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                        </svg></button><button id="showOpenButton" data-action="open" title="Open"><span>Open</span><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.17L11.17 8H20V18Z" fill="currentColor"/>
+                        </svg></button><button id="showHelpButton" data-action="help" title="Help"><span>Help</span><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M12 21a9 9 0 110-18 9 9 0 010 18z" />
+                        </svg></button></nav>
+        <button id="mobileMenuButton" aria-label="Toggle menu" aria-expanded="false">☰</button>
+    </header>
+    <aside id="controlPanel" aria-label="Fractal controls">
+        <div class="panel-top"><button id="hideControlPanelButton" title="Hide controls" aria-label="Hide controls" aria-controls="controlPanel" aria-expanded="true"><svg class="sidebar-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="mode"><span id="controlsModeLabel">Basic</span><button id="advancedModeToggle" class="switch" type="button" role="switch" aria-checked="false" aria-label="Advanced controls"><span></span></button></div>
+        </div>
+        <div class="sidebar-content">
+            <section aria-labelledby="definitionHeading">
+                <h2 id="definitionHeading">Fractal definition</h2>
+                <label class="field">Preset<select id="preset" data-config="preset"><option value="mandelbrot">Mandelbrot</option><option value="julia">Julia</option></select></label>
+                <label class="field">Evolution rule<textarea id="evolutionRule" rows="2" maxlength="500" spellcheck="false" autocapitalize="off" aria-describedby="ruleHint ruleError"></textarea></label>
+                <p id="ruleHint" class="hint"></p>
+                <p id="ruleError" class="form-error" role="alert"></p>
+                <button id="applyRuleButton" class="button wide-button" type="button">Apply rule</button>
+                <div class="row" id="juliaFields" hidden>
+                    <label class="field">Julia r<input id="juliaR" data-config="juliaR" type="number" step="any"></label>
+                    <label class="field">Julia c<input id="juliaC" data-config="juliaC" type="number" step="any"></label>
+                </div>
+                <label class="field">Iterations<input id="iterations" data-config="iterations" type="number" step="1"></label>
+                <label class="field" data-advanced>Max iterations<input id="maxIterations" data-config="maxIterations" type="number" step="1"></label>
+                <label class="field" data-advanced>Escape radius<input id="escapeRadius" data-config="escapeRadius" type="number" step="any"></label>
+            </section>
+            <section aria-labelledby="viewHeading"><h2 id="viewHeading">View Controls</h2>
+                <div class="field range-field"><label for="fuzzyLevel">Fuzzy Level</label><button id="fuzzyLevelDisplay" type="button" class="slider-value" data-slider-value="fuzzyLevel" aria-label="Enter exact fuzzy level"></button><input id="fuzzyLevel" data-config="fuzzyLevel" type="range" min="0" max="100" step="1"></div>
+                <div class="field"><label for="minOverride">Min Override <span class="hint">(min: <output id="minDisplay">0</output>)</span></label><div class="override"><input id="minOverride" type="number" step="any" min="0" data-config="minOverride" aria-label="Min Override" disabled><button id="minOverrideToggle" data-switch="minOverrideEnabled" class="switch" role="switch" aria-label="Enable Min Override" aria-checked="false"><span></span></button></div></div>
+                <div class="field"><label for="maxOverride">Max Override <span class="hint">(max: <output id="maxDisplay">0</output>)</span></label><div class="override"><input id="maxOverride" type="number" step="any" min="0" data-config="maxOverride" aria-label="Max Override" disabled><button id="maxOverrideToggle" data-switch="maxOverrideEnabled" class="switch" role="switch" aria-label="Enable Max Override" aria-checked="false"><span></span></button></div></div>
+                <label class="field">Rotation (degrees)<input id="rotationDegrees" data-config="rotationDegrees" type="number" step="any" value="" min="-36000" max="36000" ></label>
+                <label class="field" data-advanced>Zoom (%)<input id="zoom" data-config="zoom" type="number" step="any"></label>
+            </section>
+            <section aria-labelledby="animationHeading">
+                <h2 id="animationHeading">Animation</h2>
+                <div class="field range-field">
+                    <label for="animationRotation">Rotation (degrees)</label><button id="animationRotationDisplay" class="slider-value" type="button" data-slider-value="animationRotation" aria-label="Enter exact rotation"></button>
+                    <input id="animationRotation" data-config="rotationDegrees" type="range" min="-360" max="360" step="1">
+                </div>
+                <ul id="animationTracks" aria-label="Animations"></ul>
+                <p id="trackError" class="form-error" role="alert"></p>
+                <button id="addAnimationButton" class="button wide-button" type="button">Add animation</button>
+                <div class="button-row">
+                    <button id="animationPlayButton" class="primary" type="button" disabled>Play all</button>
+                    <button id="animationStepButton" type="button" disabled>Step all</button>
+                </div>
+                <div class="flight-controls">
+                    <button id="recordFlightButton" class="button wide-button" type="button" aria-pressed="false">Record flight</button>
+                    <div class="field range-field">
+                        <label for="zoomSpeed">Zoom speed (doublings/s)</label><button id="zoomSpeedDisplay" class="slider-value" type="button" data-slider-value="zoomSpeed" aria-label="Enter exact zoom flight speed"></button>
+                        <input id="zoomSpeed" data-config="zoomSpeed" type="range" min="0.05" max="4" step="0.05">
+                    </div>
+                    <div id="recordedFlightActions" hidden>
+                        <div class="button-row">
+                            <button id="replayFlightButton" type="button">Replay flight</button>
+                            <button id="saveFlightButton" type="button">Save flight…</button>
+                        </div>
+                        <div class="button-row" id="exitReplayControls" hidden>
+                            <button id="exitReplayButton" type="button">Exit replay</button>
+                        </div>
+                    </div>
+                    <p id="flightRecordStatus" class="hint"></p>
+                </div>
+            </section>
+            <section aria-labelledby="colorHeading"><h2 id="colorHeading">Color</h2>
+                <label class="field">Color map<select id="colorMap" data-config="colorMap"></select></label>
+                <canvas id="colorPreview" width="256" height="10" aria-label="Color map preview"></canvas>
+                <div class="switch-row"><span id="reverseColorLabel">Reverse Color</span><button id="reverseColor" data-switch="reverseColor" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="reverseColorLabel"><span></span></button></div>
+                <div class="switch-row"><span id="invertColorLabel">Invert Color</span><button id="invertColor" data-switch="invertColor" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="invertColorLabel"><span></span></button></div>
+                <label class="field range-field" data-advanced>Color Start<output id="colorStartDisplay"></output><input id="colorStart" data-config="colorStart" type="range" min="0" max="255" step="1"></label>
+                <label class="field" data-advanced>Color Cycles<input id="colorCycles" data-config="colorCycles" type="number" step="any" value="" min="0.01" max="100" ></label>
+                <label class="field range-field" data-advanced>Hue Shift<output id="hueShiftDegreesDisplay"></output><input id="hueShiftDegrees" data-config="hueShiftDegrees" type="range" min="-360" max="360" step="1"></label>
+                <label class="field range-field" data-advanced>Saturation<output id="saturationPercentDisplay"></output><input id="saturationPercent" data-config="saturationPercent" type="range" min="-100" max="100" step="1"></label>
+                <label class="field range-field" data-advanced>Luminosity<output id="luminosityPercentDisplay"></output><input id="luminosityPercent" data-config="luminosityPercent" type="range" min="-100" max="100" step="1"></label>
+                <div class="switch-row"><label for="backgroundColor">Background color</label><input id="backgroundColor" data-config="backgroundColor" type="color" value="#0e1116"></div>
+            </section>
+            <footer>≈ Built by <a href="https://gods.art" target="_blank" rel="noopener">Caleb Madrigal</a> ≈</footer>
+        </div>
+    </aside>
+    <main id="mainView">
+        <canvas id="mainCanvas" aria-label="Interactive fractal view"></canvas>
+        <span id="flightCursor" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2 5 19l7-4 7 4-7-17Zm0 16v4"/></svg></span>
+        <div class="view-buttons" role="group" aria-label="View controls">
+            <button id="playPauseButton" aria-label="Play animations" title="Play animations" aria-pressed="false"><svg id="pauseIcon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg><svg id="playIcon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 14 8-14 8z"/></svg></button>
+            <button id="restartButton" aria-label="Restart animations" title="Restart animations"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button id="zoomInButton" aria-label="Zoom in" title="Zoom in">+</button><button id="zoomOutButton" aria-label="Zoom out" title="Zoom out">−</button>
+            <button id="homeButton" aria-label="Reset view" title="Reset view"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></svg></button>
+            <button id="gotoButton" aria-label="Go to coordinates" title="Go to coordinates"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-width="2"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5" stroke-width="2"/></svg></button>
+            <button id="fullscreenButton" aria-label="Enter fullscreen" title="Enter fullscreen" aria-controls="mainView" aria-pressed="false"><svg id="enterFullscreenIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg id="exitFullscreenIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <button id="openControlPanelButton" aria-label="Show controls" title="Show controls" aria-controls="controlPanel" aria-expanded="true"><svg class="sidebar-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <output id="coordinates" hidden></output><div id="renderStatusGroup"><output id="renderStatus"></output></div><div id="errorBanner" role="alert" hidden></div>
+    </main>
+    <dialog id="gotoModal" aria-labelledby="gotoTitle">
+        <div class="modal-heading"><h2 id="gotoTitle">Go to coordinates</h2><button class="close-modal" type="button" aria-label="Close">×</button></div>
+        <form id="gotoForm" class="modal-body">
+            <div class="row">
+                <label class="field">X<input id="gotoX" type="number" step="any" required></label>
+                <label class="field">Y<input id="gotoY" type="number" step="any" required></label>
+            </div>
+            <label class="field">Zoom (%)<input id="gotoZoom" type="number" step="any" required></label>
+            <div class="modal-actions"><button class="button primary">Go</button></div>
+        </form>
+    </dialog>
+    <dialog id="shareModal" aria-labelledby="shareTitle">
+        <div class="modal-heading"><h2 id="shareTitle">Share</h2><button class="close-modal" type="button" aria-label="Close">×</button></div>
+        <div class="modal-body">
+            <label class="field">Shareable link<textarea id="shareURL" readonly spellcheck="false"></textarea></label>
+            <div class="modal-actions"><button id="copyShareButton" class="button primary" type="button">Copy link</button></div>
+        </div>
+    </dialog>
+    <dialog id="saveModal" aria-labelledby="saveTitle">
+        <div class="modal-heading"><h2 id="saveTitle">Save</h2><button class="close-modal" type="button" aria-label="Close">×</button></div>
+        <form id="saveForm" class="modal-body">
+            <label class="field">Format
+                <select id="saveFormat">
+                    <option value="png">PNG image</option><option value="json">Settings (JSON)</option><option value="html">App (HTML)</option>
+                    <option value="animation-video">Animation video</option>
+                    <option value="flight-video">Recorded flight video</option>
+                    <option value="flight-html">Recorded flight (replayable HTML)</option>
+                </select>
+            </label>
+            <div id="htmlFlightOption" class="field" hidden>
+                <label class="row"><input id="includeRecordedFlight" type="checkbox" aria-describedby="htmlFlightHint"> Include recorded flight</label>
+                <p id="htmlFlightHint" class="hint">The saved app automatically replays the flight from the beginning.</p>
+            </div>
+            <fieldset id="videoOptions" hidden>
+                <div id="animationVideoOptions">
+                    <label class="field">Animations<select id="videoTrack"></select></label>
+                    <label class="field">Duration (seconds)<input id="videoSeconds" type="number" min="0" step="any"></label>
+                </div>
+                <div class="row">
+                    <label class="field">Width (px)<input id="videoWidth" type="number" min="64" max="4096" step="2"></label>
+                    <label class="field">Height (px)<input id="videoHeight" type="number" min="64" max="4096" step="2"></label>
+                </div>
+                <label class="field">Frame rate (FPS)<input id="videoFPS" type="number" min="1" max="120" step="1" value="30"></label>
+                <p class="hint" id="videoSummary"></p>
+            </fieldset>
+            <label class="field">Filename<input id="saveFilename" type="text" value="FuzzyGraph-Fractal" maxlength="150" required></label>
+            <p id="saveError" class="form-error" role="alert"></p>
+            <div id="videoProgress" hidden>
+                <progress id="videoProgressBar" aria-label="Video export progress"></progress>
+                <p id="videoProgressText" role="status"></p>
+            </div>
+            <div class="modal-actions">
+                <button id="cancelVideoButton" class="button" type="button" hidden>Cancel export</button>
+                <button id="saveButton" class="button primary">Save</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="openModal" aria-labelledby="openTitle">
+        <div class="modal-heading"><h2 id="openTitle">Open</h2><button class="close-modal" type="button" aria-label="Close">×</button></div>
+        <div class="modal-body">
+            <p>Open a PNG, JSON, or HTML file saved by FuzzyGraph / Fractal.</p>
+            <button id="dropZone" class="button wide-button" type="button">Choose a file or drop it here</button>
+            <input id="openFile" type="file" accept=".json,.png,.html,.htm" hidden>
+            <p id="openError" class="form-error" role="alert"></p>
+        </div>
+    </dialog>
+    <dialog id="helpModal" aria-labelledby="helpTitle">
+        <div class="modal-heading"><h2 id="helpTitle">FuzzyGraph / Fractal</h2><button class="close-modal" type="button" aria-label="Close">×</button></div>
+        <div class="modal-body">
+            <p id="helpAttribution">Built by <a href="https://gods.art" target="_blank" rel="noopener">Caleb Madrigal</a> · Version <span id="appVersion"></span></p>
+            <h3>Fractal definition</h3>
+            <p>Mandelbrot starts each orbit at zero and uses the pixel as <code>c</code>. Julia starts at the pixel and uses Julia r + Julia c × <code>i</code> as its constant. Both use <code>z^2 + c</code>. Edit the rule and select Apply rule to explore a variation such as <code>conj(z)^2 + c</code>. Use <code>z</code> for the current iterate, <code>p</code> for the pixel, and <code>a</code> and <code>b</code> for the Julia components.</p>
+            <p>Iterations sets the current orbit budget. In Advanced mode, Max iterations sets its ceiling and Escape radius controls when an orbit is considered escaped. Fuzzy Level blends discrete bands into smooth coloring. The color scale follows the range of escape counts in the view. Use Min and Max Override to lock either end. At deep zoom, the Mandelbrot and Julia presets use GPU perturbation. Edited rules switch to CPU rendering when single-precision WebGL runs out of detail. Raising Iterations can reveal orbits that take longer to escape.</p>
+            <h3>View and Zoom Flight</h3>
+            <p>Drag to pan. Scroll, pinch, or use +/− to zoom. Home frames the current preset. Go to coordinates sets an exact center and zoom. Fullscreen hides the navigation and sidebar. Press Escape to exit.</p>
+            <p>Select Record flight to start zooming and recording. Move the pointer over the fractal or use the arrow keys or WASD to steer. The zoom speed is measured in doublings per second.</p>
+            <p>Stop recording ends the flight at the current view and finishes the take. Replay flight plays back the camera path and any animations that ran during recording. Save flight exports it as a video or a standalone HTML file.</p>
+            <h3>Animation</h3>
+            <p>Add an animation for each parameter you want to animate. Expand its list item to set its steps, speed, range, and behavior. Loop wraps before the endpoint. Ping-pong goes to the endpoint and back within the cycle. Once stops at the endpoint. Use each item’s Play or Pause button to control it, or Play all and Step all to control the list. Zoom Flight runs independently. Click a slider’s value to enter a step count or speed beyond the slider’s range. Save → Animation video exports one or all tracks with their configured timing.</p>
+            <h3>Save, share, and offline use</h3>
+            <p>Save PNG to export the view with settings, JSON to save settings alone, or App (HTML) for a self-contained copy with your settings. App (HTML) resumes animation tracks that were playing when saved. Select Include recorded flight to embed the path and automatically replay the flight from the beginning. The Recorded flight HTML format resumes an active replay. Video export renders each frame at the selected dimensions and frame rate, including at deep zoom. The top-bar Download button saves a clean offline app. Share puts settings and each animation’s current step in the link.</p>
+        </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="module">import './js/app.js';</script>
+</body>
+</html>
