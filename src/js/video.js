@@ -15,12 +15,25 @@ export function supported_video_formats(Recorder = globalThis.MediaRecorder) {
     return VIDEO_FORMATS.filter(format => { try { return Recorder.isTypeSupported(format.mimeType); } catch { return false; } });
 }
 
-export function video_plan(tracks, { width, height, fps, cycles }) {
-    if (!tracks.length) throw new Error('Add an animation or equation constant to export a video.');
+function validateVideoDimensions(width, height, fps) {
     if (![width, height].every(v => Number.isInteger(v) && v >= 2 && v <= 4096 && v % 2 === 0) || width * height > 12000000) {
         throw new Error('Choose even dimensions from 2 to 4096 pixels, up to 12 megapixels.');
     }
     if (!Number.isInteger(fps) || fps < 1 || fps > 60) throw new Error('Choose an integer FPS from 1 to 60.');
+}
+
+export function flight_video_plan(recordedDuration, { width, height, fps }) {
+    validateVideoDimensions(width, height, fps);
+    if (!Number.isFinite(recordedDuration) || recordedDuration <= 0 || recordedDuration > 300) {
+        throw new Error('Choose a recorded flight up to five minutes long.');
+    }
+    const totalFrames = Math.ceil(recordedDuration * fps) + 1;
+    return { width, height, fps, totalFrames, framesPerCycle: 2 * fps, duration: totalFrames / fps };
+}
+
+export function video_plan(tracks, { width, height, fps, cycles }) {
+    if (!tracks.length) throw new Error('Add an animation or equation constant to export a video.');
+    validateVideoDimensions(width, height, fps);
     if (!Number.isInteger(cycles) || cycles < 1 || cycles > 300) throw new Error('Choose 1–300 cycles.');
     const longest = Math.max(...tracks.map(track => animationPeriod(track) / track.speed));
     const framesPerCycle = Math.max(1, Math.round(fps * longest));

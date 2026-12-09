@@ -1,12 +1,41 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { combineEquationValues, normalizeEquations, smoothEquationField } from '../src/js/equations.js';
+import { combineEquationValues, equationSmoothingExponent, normalizeEquations, RESIDUAL_LIMIT } from '../src/js/equations.js';
 import { animationPeriod, animationValue, createParameter, groupEquations } from '../src/js/equation_parameters.js';
 import { CYMATICS_WAVEFORMS, cymatics_equation_generator } from '../src/js/cymatics.js';
 import { compileEquationToGLSL } from '../src/js/equation_glsl.js';
+import { fractalCall, fractalState, fractalView, parseFractalRow } from '../src/js/fractal_rows.js';
+import { flightState, newFlight, nextFlightCamera, normalizeFlight, recordFlightFrame } from '../src/js/zoom_flight.js';
 import { calculateEquationsForWindow, parseEquationString } from '../src/js/fuzzygraph_glsl.js';
+import { COLOR_TABLE_SIZE, getGraphColormap, wrapColorStart } from '../src/js/ga_color.js';
 
 const closeTo = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
+
+test('Color Start advances by one position in a 256-entry palette regardless of the source palette size', () => {
+    for (const name of ['viridis', 'twilight', 'Accent']) {
+        const ramp = offset => getGraphColormap(name, false, false, 1, offset);
+        for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+            assert.deepEqual(ramp(256)(fraction), ramp(0)(fraction));
+            assert.deepEqual(ramp(512)(fraction), ramp(0)(fraction));
+        }
+        assert.deepEqual(ramp(1)(0), ramp(0)(1 / 255));
+        assert.deepEqual(ramp(-1)(0), ramp(0)(1));
+    }
+});
+
+test('Color Start animations use integer values and omit matching endpoints when repeating full turns', () => {
+    const defaults = { min: 0, max: COLOR_TABLE_SIZE, value: 0, integer: true, period: COLOR_TABLE_SIZE };
+    const sequence = track => Array.from({ length: animationPeriod(track) }, (_, step) => wrapColorStart(animationValue(track, step)));
+    const forward = createParameter('Color start', { min: 0.2, max: 256.2, value: 10.6, steps: 4, mode: 'repeat' }, defaults);
+    assert.deepEqual([forward.min, forward.max, forward.value], [0, 256, 11]);
+    assert.deepEqual(sequence(forward), [0, 64, 128, 192]);
+    assert.deepEqual(sequence({ ...forward, mode: 'reverse-repeat' }), [0, 192, 128, 64]);
+    assert.deepEqual(sequence({ ...forward, max: 512 }), [0, 128, 0, 128]);
+    assert.equal(animationValue({ ...forward, steps: 30 }, 1), 9);
+    assert.equal(animationValue({ ...forward, max: 255 }, 4), 255);
+    assert.equal(animationPeriod({ ...forward, max: 255 }), 5);
+    assert.equal(animationPeriod({ ...forward, mode: 'ping-pong' }), 8);
+});
 
 test('old single equations and new weighted lists normalize to editable rows', () => {
     assert.deepEqual(normalizeEquations('y=x^2'), [{ text: 'y=x^2', enabled: true, weight: 1, smoothing: 0, rotationDegrees: 0 }]);
@@ -50,20 +79,25 @@ test('zero-weight equations are excluded in every combine mode', () => {
     }
 });
 
-test('smoothing blends adjacent pixels without wrapping around the image or spreading undefined values', () => {
-    const input = new Float32Array([0, 8, NaN, 0]);
-    assert.equal(smoothEquationField(input, 2, 2, 0), input);
-    assert.deepEqual([...smoothEquationField(input, 2, 2, 100)], [1, 6, NaN, 1]);
+test('smoothing flattens or steepens residuals and preserves equation roots', () => {
+    for (const [smoothing, expected] of [[-50, 0.0625], [0, 0.25], [50, 0.5]]) {
+        const exponents = [equationSmoothingExponent(smoothing)];
+        assert.equal(combineEquationValues([0.25], [1], 'addition', exponents), expected);
+        assert.equal(combineEquationValues([0], [1], 'multiply', exponents), 0);
+        assert.equal(combineEquationValues([NaN], [1], 'addition', exponents), RESIDUAL_LIMIT);
+    }
+    assert.equal(normalizeEquations([{ text: 'x=0', smoothing: -50 }])[0].smoothing, -50);
 });
 
 test('smoothing runs on each equation before combining its value', () => {
     const bounds = { xMin: -0.5, xMax: 2.5, yMin: -0.5, yMax: 0.5 };
-    const first = { func: parseEquationString('x=0'), weight: 1, smoothing: 100 };
+    const first = { func: parseEquationString('x=0'), weight: 1, smoothing: 50 };
     const second = { func: parseEquationString('x=1'), weight: 2, smoothing: 0 };
     const unsmoothed = calculateEquationsForWindow([{ ...first, smoothing: 0 }, second], 'addition', bounds, 3, 1);
     const smoothed = calculateEquationsForWindow([first, second], 'addition', bounds, 3, 1);
     assert.deepEqual([...unsmoothed.pixelValues], [2, 1, 4]);
-    assert.deepEqual([...smoothed.pixelValues], [2.125, 1, 3.875]);
+    assert.deepEqual([...smoothed.pixelValues.slice(0, 2)], [2, 1]);
+    closeTo(smoothed.pixelValues[2], Math.sqrt(2) + 2);
 });
 
 test('equation parameters support compact coefficients and typed names without shadowing coordinates or constants', () => {
@@ -156,4 +190,56 @@ test('new Cymatics waveforms match the phase convention and compile to GLSL', ()
         }
         assert.match(compileEquationToGLSL(source, uniforms).statements, /uPhase/);
     }
+});
+
+test('fractal calls accept legacy aliases and resolve shared variables in their orbit parameters', () => {
+    const old = fractalState(parseFractalRow('julia(max_iterations=84, threshold=3, c_re=-0.75, c_im=0.125)'));
+    assert.equal(old.iterations, 84);
+    assert.equal(old.escapeRadius, 3);
+    assert.equal(old.juliaR, -0.75);
+    assert.equal(old.juliaC, 0.125);
+    assert.equal(fractalState(parseFractalRow('julia')).juliaR, -0.796);
+    const variables = new Map([['n', 300], ['p', -0.825]]);
+    const text = fractalCall('julia', { iterations: 'n', maxIterations: 240, juliaR: 'p' }, 'conj(z)^2 + c');
+    const row = parseFractalRow(text, variables);
+    assert.deepEqual(row._parameterNames, ['n', 'p']);
+    assert.equal(row.rule, 'conj(z)^2 + c');
+    assert.equal(fractalState(row).iterations, 240);
+    variables.set('n', 80);
+    assert.equal(fractalState(row).iterations, 80);
+    assert.equal(fractalState(row).juliaR, -0.825);
+    assert.throws(() => parseFractalRow('julia(iterations=sin(x))'), /number or variable/);
+});
+
+test('deep fractal framing preserves pixel scale separately from the center', () => {
+    const camera = { x: -2, y: 0, height: 6e-22 };
+    assert.equal(camera.x - camera.height, camera.x + camera.height);
+    const state = fractalState(parseFractalRow(fractalCall('mandelbrot')));
+    const view = fractalView(state, camera, 0, 1024, 720);
+    assert.ok(view.perturbation);
+    assert.equal(view.centerX, -2);
+    assert.equal(view.scale, camera.height / 720);
+});
+
+test('recorded Zoom Flight retains its starting pose, animated look, and deep camera path', async () => {
+    const start = { xCenter: -2, yCenter: 0, rotationDegrees: 350, zoom: 1e12 };
+    const project = { ...start, equations: [{ text: fractalCall('mandelbrot') }] };
+    const take = newFlight(16 / 9, project);
+    const lookup = new Map();
+    recordFlightFrame(take, lookup, 0, start, { scene: 0, variables: [['p', 1]], colorStart: 3 });
+    const next = nextFlightCamera(start, take.aspect, 6e-12, 2, 1, [0.8, 0.6], [0.5, 0.5]);
+    recordFlightFrame(take, lookup, 1, { ...next, rotationDegrees: 10 }, { scene: 0, variables: [['p', 2]], colorStart: 16 });
+    const restored = normalizeFlight(JSON.parse(JSON.stringify(take)));
+    assert.deepEqual(flightState(restored, 0).camera, start);
+    assert.deepEqual(flightState(restored, 1).look.variables, [['p', 2]]);
+    const mid = flightState(restored, 0.5);
+    assert.ok(Math.abs(mid.camera.zoom / 2e12 - 1) < 1e-12);
+    assert.equal(mid.camera.rotationDegrees, 360);
+    assert.ok(mid.camera.xCenter > start.xCenter);
+
+    const { flight_video_plan } = await import('../src/js/video.js');
+    const plan = flight_video_plan(1.01, { width: 1920, height: 1080, fps: 30 });
+    assert.equal(plan.width, 1920);
+    assert.equal(plan.height, 1080);
+    assert.equal(plan.totalFrames, 32);
 });

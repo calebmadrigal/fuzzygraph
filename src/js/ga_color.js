@@ -55,6 +55,27 @@ export function getMatplotlibColormap(
   };
 }
 
+export const COLOR_TABLE_SIZE = 256;
+
+export function integerColorStart(value) {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? Math.round(numeric) || 0 : 0;
+}
+
+export function wrapColorStart(value) {
+  return ((integerColorStart(value) % COLOR_TABLE_SIZE) + COLOR_TABLE_SIZE) % COLOR_TABLE_SIZE;
+}
+
+export function getGraphColormap(colormapName, reverseColor, invertColor, cycles, startOffset,
+    hueShiftDegrees, saturationPercent, luminosityPercent) {
+  // Resample the source map before applying offsets so every palette has the same phase period.
+  const sample = getMatplotlibColormap(0, COLOR_TABLE_SIZE - 1, colormapName, reverseColor, invertColor,
+    1, 0, 1, hueShiftDegrees, saturationPercent, luminosityPercent);
+  const offset = wrapColorStart(startOffset);
+  const span = Math.max(0, Math.round(COLOR_TABLE_SIZE * cycles) - 1);
+  return fraction => sample((Math.round(fraction * span) + offset) % COLOR_TABLE_SIZE);
+}
+
 export function makeLinearMapper(inRange, outRange, intOut) {
   var inDelta = inRange[1] - inRange[0];
   var outDelta = outRange[1] - outRange[0];

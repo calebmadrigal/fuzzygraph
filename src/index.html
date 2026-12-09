@@ -79,6 +79,8 @@
         input.exact-entry { width: 6em; max-width: 100%; padding: 2px 4px; border: 1px solid #9ca3af; border-radius: 4px; font: inherit; }
         input.exact-entry[hidden], button.exact-value[hidden] { display: none; }
         .range-value-field .exact-value, .range-value-field .exact-entry { float: right; font-weight: 400; }
+        #zoomFlightAnimation [hidden], #zoomFlightAnimation[hidden], #flightHtmlOptions[hidden], #flightHtmlOptions [hidden], #savePngOptions [hidden], #saveVideoOptions [hidden] { display: none; }
+        #viewZoom { position: absolute; bottom: calc(12px + var(--math-keyboard-height)); right: 14px; padding: 4px 8px; border-radius: 4px; font: 12px/1.2 ui-monospace, monospace; color: white; background: #1f2937b3; pointer-events: none; }
         #videoPreview canvas { display: block; width: 100%; max-height: 26dvh; object-fit: contain; background: #111827; border-radius: 4px; }
         #videoProgressBar { width: 100%; accent-color: #374151; }
         @media (min-width: 768px) {
@@ -87,6 +89,7 @@
             .math-keyboard-open #controlPanel > .sidebar-content { max-height: max(8rem, calc(100dvh - 7rem - var(--math-keyboard-height))); }
         }
         @media (max-width: 767px) {
+            body:not(.fullscreen-mode) .sidebar-visible #viewZoom { bottom: calc(12px + var(--math-keyboard-height) + var(--zoom-panel-height, 0px)); }
             .math-keyboard-open #controlPanel.bottom-0 { bottom: var(--math-keyboard-height); }
             .math-keyboard-open #controlPanel > .sidebar-content { max-height: min(30dvh, calc(100dvh - 7rem - var(--math-keyboard-height))); }
         }
@@ -109,7 +112,7 @@
         #equationKeyboard { position: fixed; z-index: 60; inset: auto 0 0; padding: 7px 8px calc(8px + env(safe-area-inset-bottom)); background: #dbe0e7; border-top: 1px solid #9ca3af; box-shadow: 0 -3px 14px #0002; color: #1f2937; }
         #equationKeyboard[hidden], #equationKeyboard [hidden] { display: none; }
         .keyboard-inner { max-width: 780px; margin: 0 auto; }
-        .keyboard-bar { display: flex; gap: 4px; align-items: center; margin-bottom: 6px; }
+        .keyboard-bar { display: flex; gap: 4px; align-items: center; margin-bottom: 6px; overflow-x: auto; scrollbar-width: none; }
         .keyboard-spacer { flex: 1; }
         .keyboard-tab, .keyboard-tool { min-height: 32px; padding: 2px 9px; border: 1px solid transparent; border-radius: 5px; font: 600 13px/1.2 system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
         .keyboard-tool { min-width: 34px; font-size: 18px; }
@@ -141,6 +144,9 @@
 
         #fullscreenButton[aria-pressed="false"] #exitFullscreenIcon,
         #fullscreenButton[aria-pressed="true"] #enterFullscreenIcon { display: none; }
+        #viewPlayPause[hidden],
+        #viewPlayPause[aria-pressed="false"] #viewPauseIcon,
+        #viewPlayPause[aria-pressed="true"] #viewPlayIcon { display: none; }
         body.fullscreen-mode header,
         body.fullscreen-mode #controlPanel,
         body.fullscreen-mode #mobileShowControlPanelButton,
@@ -395,6 +401,11 @@
                         <path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                 </button>
+                <button id="viewPlayPause" type="button" aria-label="Play animations" title="Play animations" aria-pressed="false" hidden
+                    class="p-1.5 bg-gray-800 bg-opacity-75 hover:bg-opacity-100 text-white rounded-lg shadow-lg transition-colors duration-200 mt-2">
+                    <svg id="viewPlayIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m7 4 14 8-14 8z" /></svg>
+                    <svg id="viewPauseIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z" /></svg>
+                </button>
             </div>
             <!-- Sidebar Show Button (Desktop) -->
             <button id="openControlPanelButton"
@@ -406,6 +417,7 @@
 
             <canvas id="mainCanvas" class="w-full h-[calc(100dvh-4rem)] md:h-[calc(100dvh-4rem)] bg-white">
             </canvas>
+            <span id="viewZoom">zoom=100%</span>
 
             <div id="hoverMsgDiv" class="coords">
                 <span id="hoverMsg">Loading...</span>
@@ -519,7 +531,7 @@
                         </div>
                     </template>
                     <button id="addEquationButton" type="button" class="mt-3 px-2 py-1 text-sm rounded-md border border-gray-400 hover:bg-gray-100">+ Add equation</button>
-                    <label for="combineMode" class="block mt-3 text-sm font-medium text-gray-700">Combine</label>
+                    <label for="combineMode" class="block mt-3 text-sm font-medium text-gray-700">Combine mode</label>
                     <select id="combineMode" class="w-full border border-gray-300 rounded-md">
                         <option value="multiply">Multiply</option>
                         <option value="overlay">Overlay</option>
@@ -710,6 +722,31 @@
                             class="px-3 py-1 rounded-md border border-gray-400 text-sm hover:bg-gray-100 disabled:opacity-45">Pause all</button>
                     </div>
                     <div id="animationList" role="group" aria-label="Animations"></div>
+                    <div id="zoomFlightAnimation" class="mt-3 rounded-md bg-gray-100 border border-gray-400 p-2 space-y-2" hidden>
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="text-sm font-semibold">Zoom Flight</h4>
+                            <button id="removeZoomFlightAnimation" type="button" aria-label="Remove Zoom Flight animation" class="text-xs text-red-800 hover:underline">Remove animation</button>
+                        </div>
+                        <div class="flex gap-2 flex-wrap">
+                            <button id="recordFlightButton" type="button" aria-pressed="false" class="px-2 py-1 bg-gray-800 text-white rounded text-sm">Record flight</button>
+                            <button id="pauseFlightButton" type="button" class="px-2 py-1 border border-gray-400 rounded text-sm" hidden>Pause recording</button>
+                        </div>
+                        <div class="range-value-field">
+                            <label for="flightZoomSpeed" class="block text-xs">Speed (doublings/s) <button id="flightZoomSpeedDisplay" type="button">0.45</button></label>
+                            <input id="flightZoomSpeed" type="range" min="0.05" max="4" step="any" value="0.45" class="color-range">
+                        </div>
+                        <p class="text-xs text-gray-600">Steer with the pointer, arrow keys, or WASD.</p>
+                        <div id="recordedFlightActions" class="space-y-2" hidden>
+                            <div class="flex gap-2 flex-wrap">
+                                <button id="replayFlightButton" type="button" class="px-2 py-1 border border-gray-400 rounded text-sm">Replay flight</button>
+                                <button id="exitFlightReplay" type="button" class="px-2 py-1 border border-gray-400 rounded text-sm" hidden>Exit replay</button>
+                                <button id="saveRecordedFlight" type="button" class="px-2 py-1 border border-gray-400 rounded text-sm">Save flight…</button>
+                                <button id="removeRecordedFlight" type="button" class="px-2 py-1 text-xs text-red-800 hover:underline">Remove flight</button>
+                            </div>
+                            <label class="text-xs flex items-center gap-2"><input type="checkbox" id="flightAutoplay" checked> Replay automatically in saved HTML</label>
+                        </div>
+                        <p id="flightStatus" class="text-xs text-gray-600" aria-live="polite"></p>
+                    </div>
                 </section>
 
                 <!-- Color Section -->
@@ -793,16 +830,11 @@
                     </h3>
 
                     <!-- Color Start -->
-                    <div class="mt-2">
+                    <div class="mt-2 range-value-field">
                         <label for="colorStartInput" class="block text-sm font-medium text-gray-600">
-                            Color Start
+                            Color Start<button id="colorStartDisplay" type="button">0</button>
                         </label>
-                        <input
-                            type="number"
-                            id="colorStartInput"
-                            name="colorStartInput"
-                            class="no-spinner w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
+                        <input type="range" id="colorStartInput" name="colorStartInput" min="0" max="255" step="1" value="0" class="color-range">
                     </div>
 
                     <!-- Color Cycles -->
@@ -911,10 +943,16 @@
                     <option value="image">Image (PNG)</option>
                     <option value="video">Video</option>
                     <option value="html">HTML (Full app)</option>
+                    <option value="flight-video" hidden disabled>Recorded flight video</option>
+                    <option value="flight-html" hidden disabled>Recorded flight (replayable HTML)</option>
                 </select>
                 <p id="saveHtmlDescription" class="mt-2 text-sm text-gray-600" hidden>Save an offline copy of FuzzyGraph that opens with your current graph and settings.</p>
             </div>
 
+            <div id="flightHtmlOptions" class="mb-4 space-y-2" hidden>
+                <label id="includeRecordedFlightLabel" class="flex items-center gap-2 text-sm"><input type="checkbox" id="includeRecordedFlight"> Include recorded flight</label>
+                <label id="saveFlightAutoplayLabel" class="flex items-center gap-2 text-sm"><input type="checkbox" id="saveFlightAutoplay"> Replay automatically when opened</label>
+            </div>
             <div id="saveVideoOptions" hidden>
                 <label class="block text-sm font-medium mb-2">Animation
                     <select id="videoAnimation" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></select>
@@ -971,7 +1009,7 @@
                 </div>
     
                 <!-- Center Inputs -->
-                <div class="mb-4">
+                <div class="mb-4 save-camera-field">
                     <h3 class="text-lg font-semibold mb-2 text-gray-700">Center</h3>
                     <div class="grid grid-cols-2 gap-4">
                         <div>
@@ -1002,7 +1040,7 @@
                 </div>
     
                 <!-- yHeight Input -->
-                <div class="mb-4">
+                <div class="mb-4 save-camera-field">
                     <h3 class="text-lg font-semibold mb-2 text-gray-700">Zoom</h3>
 
                     <div class="grid grid-cols-2 gap-4">
@@ -1035,7 +1073,7 @@
                 </div>
 
 
-                <div class="flex items-center gap-3 mb-4">
+                <div class="flex items-center gap-3 mb-4 save-camera-field">
                     <span id="saveAxesLabel" class="text-sm font-medium text-gray-700">Show Axes</span>
                     <button type="button" id="saveAxesToggle" role="switch" aria-checked="true" aria-labelledby="saveAxesLabel"
                         class="relative inline-flex h-6 w-12 items-center bg-gray-800 transition-colors duration-200
@@ -1237,6 +1275,8 @@
             <div class="w-full max-w-md p-4">
                 <div>
                     <p>Equations must have an <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">=</span> sign, and can use variables <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">x</span>  and <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">y</span>. For example: <span class="font-mono bg-gray-100 text-gray-800 px-1 py-0.5 rounded">y = x^2</span>.</p>
+                    <p>Open Generators on the equation keyboard to insert a Mandelbrot or Julia equation. The evolution rule and orbit parameters stay in the equation.</p>
+                    <p>Add Zoom Flight in Animate to record a zoom and keep playing your other animations. Replay the recording or save it as a video or playable HTML file.</p>
                     <p>Use a name like <span class="font-mono">a</span> in <span class="font-mono">y=ax^2</span> to create an adjustable constant. Click the slider endpoints to enter exact bounds. Use Play and the gear below it to animate the constant.</p>
                     <p>Press Enter in an equation to add a row. Focus an equation to open the math keyboard. Use the gear next to an equation to edit it, turn it off, or change its weight. Multiply emphasizes crossings, Overlay shows the closest equation, Intersection shows where all equations agree, and Addition adds their absolute errors.</p>
                     <br />
@@ -1417,9 +1457,9 @@
 
             </div>
             <div id="keyboardGenerators" class="keyboard-grid keyboard-generators" data-keys="generators" role="group" aria-label="Equation generators" hidden>
-            <button type="button" class="equation-key" id="openCymaticsModal" title="Digital Cymatics Equation Generator">ψ Cymatics</button>
-            <button type="button" class="equation-key" id="openMandelbrotModal" title="Mandelbrot Generator">Mandelbrot</button>
-            <button type="button" class="equation-key" id="openJuliaModal" title="Julia Set Generator">Julia</button>
+                <button type="button" class="equation-key" id="openCymaticsModal" title="Digital Cymatics Equation Generator">ψ Cymatics</button>
+                <button type="button" class="equation-key" id="openMandelbrotModal" title="Mandelbrot Generator">Mandelbrot</button>
+                <button type="button" class="equation-key" id="openJuliaModal" title="Julia Set Generator">Julia</button>
             </div>
         </div>
     </section>
@@ -1458,8 +1498,8 @@
                     <label for="equationSmoothing" class="font-medium">Smoothing</label>
                     <button id="equationSmoothingValue" type="button">0%</button>
                 </div>
-                <input id="equationSmoothing" type="range" min="0" max="100" step="1" value="0" aria-describedby="equationSmoothingHint">
-                <p id="equationSmoothingHint" class="text-xs text-gray-600">Blends neighboring pixels before combining equations.</p>
+                <input id="equationSmoothing" type="range" min="-100" max="100" step="1" value="0" aria-describedby="equationSmoothingHint">
+                <p id="equationSmoothingHint" class="text-xs text-gray-600">Positive values flatten this equation’s response. Negative values steepen it.</p>
             </div>
             <div class="flex justify-between items-center pt-3 mt-3 border-t border-gray-200">
                 <button id="equationModalRemove" type="button" class="px-2 py-1 text-sm text-red-800 rounded hover:bg-red-50">Remove equation</button>
@@ -1702,190 +1742,31 @@
         </div>
     </div>
 
-    <!-- Mandelbrot Modal -->
-    <div
-        id="mandelbrotModal"
-        class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[55] ">
-        <div
-            x-transition
-            class="relative bg-white rounded-lg shadow-lg p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto mx-4"
-        >
-            <button
-                id="mandelbrotModalClose"
-                class="absolute top-3 right-3 text-gray-500 hover:text-gray-700 text-xl font-bold focus:outline-none"
-                type="button"
-            >
-                &times;
-            </button>
-
-            <h2 class="text-xl font-semibold mb-4">
-                Mandelbrot Parameters
-            </h2>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label
-                        for="maxIterationsInput"
-                        class="block text-sm font-medium text-gray-600"
-                    >Max Iterations</label>
-                    <input
-                        type="number"
-                        id="maxIterationsInput"
-                        name="maxIterationsInput"
-                        min="1"
-                        step="1"
-                        required
-                        class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                </div>
-                <div>
-                    <label
-                        for="thresholdInput"
-                        class="block text-sm font-medium text-gray-600"
-                    >Threshold</label>
-                    <input
-                        type="number"
-                        id="thresholdInput"
-                        name="thresholdInput"
-                        step="any"
-                        min="0"
-                        required
-                        class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                </div>
+    <div id="fractalModal" role="dialog" aria-modal="true" aria-labelledby="fractalModalTitle"
+        class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[55] px-3">
+        <form id="fractalForm" class="relative bg-white rounded-lg shadow-lg p-5 max-w-md w-full max-h-[90dvh] overflow-auto">
+            <button id="fractalModalClose" type="button" aria-label="Close fractal settings"
+                class="absolute top-3 right-3 text-xl font-bold text-gray-500 hover:text-gray-700">×</button>
+            <h2 id="fractalModalTitle" class="text-xl font-semibold mb-3">Insert fractal</h2>
+            <label for="fractalRule" class="block text-sm font-medium mb-1">Evolution rule</label>
+            <textarea id="fractalRule" rows="2" maxlength="500" spellcheck="false" autocapitalize="off"
+                class="w-full rounded-md border border-gray-300 p-2 font-mono text-sm" required></textarea>
+            <p class="text-xs text-gray-600 mb-3">Use z for the current iterate, c for the constant, and p for the starting point. In Julia, a and b are the real and imaginary parts of c.</p>
+            <div class="grid grid-cols-2 gap-3 text-sm">
+                <label>Iterations <input id="fractalIterations" type="text" class="w-full rounded-md border border-gray-300" required></label>
+                <label>Max iterations <input id="fractalMaxIterations" type="text" class="w-full rounded-md border border-gray-300" required></label>
+                <label>Escape radius <input id="fractalEscapeRadius" type="text" class="w-full rounded-md border border-gray-300" required></label>
+                <label class="fractal-julia">Julia r <input id="fractalJuliaR" type="text" class="w-full rounded-md border border-gray-300" required></label>
+                <label class="fractal-julia">Julia c <input id="fractalJuliaC" type="text" class="w-full rounded-md border border-gray-300" required></label>
+                <label>Rotation (degrees) <input id="fractalRotation" type="number" inputmode="decimal" step="any" class="w-full rounded-md border border-gray-300" required></label>
             </div>
-
-            <div class="mt-6 flex items-center justify-center pb-20 sm:pb-6">
-                <button
-                    type="button"
-                    id="insertMandelbrotButton"
-                    class="px-6 py-2 bg-gray-800 text-white font-semibold rounded-md shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center justify-center"
-                >
-                    <span class="inline text-gray-200 mr-2">Insert Mandelbrot</span>
-                    <svg
-                        class="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M12 4v16m8-8H4"
-                        />
-                    </svg>
-                </button>
+            <p class="text-xs text-gray-600 mt-2">Orbit parameters accept numbers and animation variables.</p>
+            <p id="fractalError" class="text-sm text-red-800 mt-2" role="alert"></p>
+            <div class="flex justify-end mt-3">
+                <button id="insertFractalButton" type="submit" class="rounded-md bg-gray-800 text-white px-4 py-2 text-sm">Insert equation</button>
             </div>
-        </div>
+        </form>
     </div>
-
-    <!-- Julia Modal -->
-    <div
-        id="juliaModal"
-        class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[55] ">
-        <div
-            x-transition
-            class="relative bg-white rounded-lg shadow-lg p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto mx-4"
-        >
-            <button
-                id="juliaModalClose"
-                class="absolute top-3 right-3 text-gray-500 hover:text-gray-700 text-xl font-bold focus:outline-none"
-                type="button"
-            >
-                &times;
-            </button>
-
-            <h2 class="text-xl font-semibold mb-4">
-                Julia Set Parameters
-            </h2>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label
-                        for="juliaMaxIterationsInput"
-                        class="block text-sm font-medium text-gray-600"
-                    >Max Iterations</label>
-                    <input
-                        type="number"
-                        id="juliaMaxIterationsInput"
-                        name="juliaMaxIterationsInput"
-                        min="1"
-                        step="1"
-                        required
-                        class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                </div>
-                <div>
-                    <label
-                        for="juliaThresholdInput"
-                        class="block text-sm font-medium text-gray-600"
-                    >Threshold</label>
-                    <input
-                        type="number"
-                        id="juliaThresholdInput"
-                        name="juliaThresholdInput"
-                        step="any"
-                        min="0"
-                        required
-                        class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                </div>
-                <div>
-                    <label
-                        for="juliaCRealInput"
-                        class="block text-sm font-medium text-gray-600"
-                    >C Real</label>
-                    <input
-                        type="number"
-                        id="juliaCRealInput"
-                        name="juliaCRealInput"
-                        step="any"
-                        required
-                        class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                </div>
-                <div>
-                    <label
-                        for="juliaCImagInput"
-                        class="block text-sm font-medium text-gray-600"
-                    >C Imaginary</label>
-                    <input
-                        type="number"
-                        id="juliaCImagInput"
-                        name="juliaCImagInput"
-                        step="any"
-                        required
-                        class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                </div>
-            </div>
-
-            <div class="mt-6 flex items-center justify-center pb-20 sm:pb-6">
-                <button
-                    type="button"
-                    id="insertJuliaButton"
-                    class="px-6 py-2 bg-gray-800 text-white font-semibold rounded-md shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 flex items-center justify-center"
-                >
-                    <span class="inline text-gray-200 mr-2">Insert Julia</span>
-                    <svg
-                        class="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M12 4v16m8-8H4"
-                        />
-                    </svg>
-                </button>
-            </div>
-        </div>
-    </div>
-
 
     <script id="savedConfig" type="application/json">null</script>
     <script>
@@ -1898,24 +1779,20 @@
         import { COMBINE_MODES, DEFAULT_COMBINE_MODE, createEquation, normalizeEquations } from './js/equations.js';
         import { animationPeriod, animationValue, createEquationParameterControls } from './js/equation_parameters.js';
         import { editExactValue } from './js/exact_slider.js';
-        import { even_video_dimensions, record_video, video_filename, video_plan } from './js/video.js';
+        import { even_video_dimensions, flight_video_plan, record_video, video_filename, video_plan } from './js/video.js';
+        import { bindZoomFlight, flightDuration, flightState } from './js/zoom_flight.js';
         import { atom, map } from "nanostores";
         //import { evaluate_cmap, data as js_colormaps_data } from "./js/js-colormaps";
-        import { matplotlibColorData, getMatplotlibColormap } from "./js/ga_color.js";
+        import { COLOR_TABLE_SIZE, getGraphColormap, integerColorStart, matplotlibColorData, wrapColorStart } from "./js/ga_color.js";
         import {
             parseEquationString,
             displayGraph,
             calcWindowBounds,
             getXWidth,
             makeLinearMapper,
-            ZOOM_RATE,
-            isMandelbrotEquation,
-            createMandelbrotFunction,
-            parseMandelbrotParams,
-            isJuliaEquation,
-            createJuliaFunction,
-            parseJuliaParams
+            ZOOM_RATE
         } from './js/fuzzygraph_glsl.js';
+        import { fractalCall, fractalState, isFractalRow, parseFractalRow } from './js/fractal_rows.js';
         import {
             uniformly_distributed_points,
             cymatics_equation_generator,
@@ -2007,8 +1884,7 @@
         const showAdvancedHelpModal = atom(false);
         const showEquationModal = atom(false);
         const showCymaticsModal = atom(false);
-        const showMandelbrotModal = atom(false);
-        const showJuliaModal = atom(false);
+        const showFractalModal = atom(false);
         const mandelbrot_mode = atom(false);
         const julia_mode = atom(false);
         const fractal_mode = atom(false);
@@ -2048,36 +1924,39 @@
         const juliaCReal = atom(-0.796);
         const juliaCImag = atom(0.185);
 
-        var pixelValuesStore = atom([]);
+        const pixelValuesStore = atom([]);
+        let sampleFractalPixel, displayedGraph;
 
         mandelbrot_mode.listen(() => fractal_mode.set(mandelbrot_mode.get() || julia_mode.get()));
         julia_mode.listen(() => fractal_mode.set(mandelbrot_mode.get() || julia_mode.get()));
+
+        function fractalDefaults(config) {
+            return {
+                defaultMax: Number(config?.max_iterations ?? max_iterations.get()) || 1000,
+                defaultThreshold: Number(config?.threshold ?? threshold.get()) || 100,
+                defaultCRe: Number(config?.juliaCReal ?? juliaCReal.get()),
+                defaultCIm: Number(config?.juliaCImag ?? juliaCImag.get())
+            };
+        }
+
+        function compileGraphEquation(source, values, defaults = fractalDefaults()) {
+            return isFractalRow(source) ? parseFractalRow(source, values, defaults) : parseEquationString(source, values);
+        }
 
         let cachedEquations, compiledEquations;
         function getParsedEquations() {
             const rows = equations.get();
             if (rows === cachedEquations) return compiledEquations;
-            const options = {
-                defaultMax: Number(max_iterations.get()) || 1000,
-                defaultThreshold: Number(threshold.get()) || 100,
-                defaultCRe: Number(juliaCReal.get()),
-                defaultCIm: Number(juliaCImag.get())
-            };
             const parsed = [];
             for (const [index, row] of rows.entries()) {
                 setEquationError(index, '');
                 if (!row.enabled || row.weight === 0 || !row.text.trim()) continue;
-                const { source, angle, parsed: ordinaryEquation } = equationSources.get(equationRows[index]);
-                let func = ordinaryEquation;
-                try {
-                    if (isMandelbrotEquation(source)) func = createMandelbrotFunction(source, options);
-                    else if (isJuliaEquation(source)) func = createJuliaFunction(source, options);
-                } catch (error) {
-                    console.warn('Could not parse equation:', error);
-                }
+                const { source, angle, parsed: func, error } = equationSources.get(equationRows[index]);
                 const rotation = toRadians(angle % 360 + row.rotationDegrees % 360);
-                if (func) parsed.push({ func, weight: row.weight, smoothing: row.smoothing, rotation });
-                else setEquationError(index, 'Invalid equation' + getEquationErrorDetails(source));
+                if (func) {
+                    if (func._isFractal) func.defaults = fractalDefaults();
+                    parsed.push({ func, weight: row.weight, smoothing: row.smoothing, rotation });
+                } else setEquationError(index, error ?? ('Invalid equation' + getEquationErrorDetails(source)));
             }
             const single = parsed.length === 1 && parsed[0].weight === 1 ? parsed[0].func : null;
             mandelbrot_mode.set(Boolean(single?._isMandelbrot));
@@ -2158,13 +2037,29 @@
             };
         }
 
+        const viewZoom = document.getElementById('viewZoom');
+        new ResizeObserver(([entry]) => {
+            viewZoom.style.setProperty('--zoom-panel-height', `${entry.target.offsetHeight}px`);
+        }).observe(document.getElementById('controlPanel'));
+
+        function formatZoomPercent(scale) {
+            const percent = scale * 100;
+            if (Number.isFinite(percent)) return Number(percent.toPrecision(8));
+            const [coefficient, exponent] = scale.toExponential(7).split('e');
+            return `${Number(coefficient)}e+${Number(exponent) + 2}`;
+        }
+
         function paintGraph() {
             const canvas = document.getElementById('mainCanvas');
-            const graphConfig = currentGraphConfig();
+            const graphConfig = flight.view() ?? currentGraphConfig();
             const graphResult = displayGraph(graphConfig, canvas);
+            const zoomLabel = `zoom=${formatZoomPercent(graphConfig.zoom)}%`;
+            if (viewZoom.textContent !== zoomLabel) viewZoom.textContent = zoomLabel;
+            displayedGraph = graphConfig;
             minVal.set(graphResult.min);
             maxVal.set(graphResult.max);
             pixelValuesStore.set(graphResult.pixelValues);
+            sampleFractalPixel = graphResult.sample;
             if (isLoading.get()) stopLoading();
         }
 
@@ -2234,7 +2129,7 @@
                 saveDefaultConfig.set(false);
             }
 
-            const rotationDegForSave = rotationDegrees.get();
+            const rotationDegForSave = flight.currentFrame()?.camera.rotationDegrees ?? rotationDegrees.get();
             const rotationRadForSave = toRadians(rotationDegForSave);
 
             let saveCanvas = null;
@@ -2251,29 +2146,16 @@
                 saveCanvas.width = sW;
                 saveCanvas.height = sH;
 
-                var graphConfig = {
-                    equationFunctions: getParsedEquations(),
-                    combineMode: combineMode.get(),
-                    fuzzyLevel: fuzzyLevel.get(),
-                    colorMap: colorMap.get(),
-                    reverseColor: reverseColor.get(),
-                    invertColor: invertColor.get(),
-                    colorStart: colorStart.get(),
-                    colorCycles: colorCycles.get(),
-                    hueShiftDegrees: hueShiftDegrees.get(),
-                    saturationPercent: saturationPercent.get(),
-                    luminosityPercent: luminosityPercent.get(),
-                    xCenter: parseFloat(sCX),
-                    yCenter: parseFloat(sCY),
-                    yHeight: parseFloat(finalYHeight),
-                    zoom: parseFloat(finalZoom),
-                    minOverride: minOverride.get(),
-                    maxOverride: maxOverride.get(),
-                    showAxes: saveShowAxes.get(),
-                    rotationRadians: rotationRadForSave
+                const graphConfig = {
+                    ...(flight.view() ?? currentGraphConfig()),
+                    xCenter: sCX,
+                    yCenter: sCY,
+                    yHeight: finalYHeight,
+                    zoom: finalZoom,
+                    showAxes: saveShowAxes.get()
                 };
-
                 displayGraph(graphConfig, saveCanvas);
+                parameterControls.requestRepaint();
             }
 
             const ctx = saveCanvas.getContext('2d');
@@ -2373,7 +2255,7 @@
             }
 
             // Capture the rendered frame's settings before PNG encoding yields to animation.
-            const exportConfig = getAppConfig();
+            const exportConfig = flightStillConfig() ?? getAppConfig();
             exportConfig['rotationDegrees'] = rotationDegForSave;
             exportConfig['zoom'] = finalZoom;
             exportConfig['xCenter'] = parseFloat(sCX);
@@ -2678,7 +2560,9 @@
         });
 
         colorStart.subscribe((startVal) => {
-            document.getElementById('colorStartInput').value = startVal;
+            const phase = wrapColorStart(startVal);
+            document.getElementById('colorStartInput').value = phase;
+            document.getElementById('colorStartDisplay').textContent = phase;
             scheduleRepaint();
         });
 
@@ -2779,8 +2663,7 @@
         });
 
         document.getElementById('colorStartInput').addEventListener('input', (event) => {
-            const value = parseFloat(event.target.value);
-            colorStart.set(Number.isFinite(value) ? value : 0);
+            colorStart.set(integerColorStart(event.target.valueAsNumber));
         });
 
         document.getElementById('colorCyclesInput').addEventListener('input', (event) => {
@@ -2825,6 +2708,32 @@
         const videoFields = [saveType, videoAnimation, videoResolution, videoFps, videoCycles, videoFilename,
             ...document.querySelectorAll('#savePngOptions input, #savePngOptions button')];
         let videoController = null;
+        const includeRecordedFlight = document.getElementById('includeRecordedFlight');
+        const saveFlightAutoplay = document.getElementById('saveFlightAutoplay');
+        const isFlightVideo = () => saveType.value === 'flight-video';
+        const isVideoSave = () => saveType.value === 'video' || isFlightVideo();
+
+        function saveFlightOptions() {
+            const dedicated = saveType.value === 'flight-html';
+            const available = Boolean(flight.take) && (saveType.value === 'html' || dedicated);
+            document.getElementById('flightHtmlOptions').hidden = !available;
+            document.getElementById('includeRecordedFlightLabel').hidden = dedicated;
+            document.getElementById('saveFlightAutoplayLabel').hidden = !dedicated && !includeRecordedFlight.checked;
+        }
+
+        function htmlSaveConfig() {
+            if (flight.take && (saveType.value === 'flight-html' || includeRecordedFlight.checked)) {
+                return { ...flight.take.project, flight: flight.take, flightAutoplay: saveFlightAutoplay.checked };
+            }
+            return getAppConfig({ compact: false });
+        }
+
+        function showFlightSave() {
+            showSaveModal.set(true);
+            saveType.value = 'flight-video';
+            syncSaveType();
+        }
+
 
         function availableVideoTracks() {
             const rows = equations.get();
@@ -2845,18 +2754,21 @@
         }
 
         function currentVideoPlan(tracks) {
-            return video_plan(tracks, {
-                width: Number(saveWidth.get()), height: Number(saveHeight.get()),
-                fps: videoFps.valueAsNumber, cycles: videoCycles.valueAsNumber
-            });
+            const dimensions = { width: Number(saveWidth.get()), height: Number(saveHeight.get()),
+                fps: videoFps.valueAsNumber, cycles: videoCycles.valueAsNumber };
+            if (isFlightVideo()) {
+                if (!flight.take) throw new Error('Record a Zoom Flight before exporting it.');
+                return flight_video_plan(flightDuration(flight.take), dimensions);
+            }
+            return video_plan(tracks, dimensions);
         }
 
         function updateVideoSummary() {
-            if (saveType.value !== 'video' || videoController) return;
+            if (!isVideoSave() || videoController) return;
             try {
                 const tracks = selectedVideoTracks();
                 const plan = currentVideoPlan(tracks);
-                const timing = tracks.length > 1 ? ' Cycles use the longest selected animation.' : '';
+                const timing = !isFlightVideo() && tracks.length > 1 ? ' Cycles use the longest selected animation.' : '';
                 videoSummary.textContent = `${plan.width} × ${plan.height} · ${plan.totalFrames} frames · ${Number(plan.duration.toFixed(2))} s.${timing} MP4 when supported, otherwise WebM.`;
                 saveButton.disabled = false;
             } catch (error) {
@@ -2868,7 +2780,7 @@
         function applyVideoResolution() {
             const target = videoResolution.value;
             if (target !== 'custom') {
-                const aspect = canvas.width / canvas.height || 16 / 9;
+                const aspect = (isFlightVideo() ? flight.take?.aspect : canvas.width / canvas.height) || 16 / 9;
                 const height = Number(target);
                 const dimensions = even_video_dimensions(height * aspect, height);
                 saveWidth.set(dimensions.width);
@@ -2878,10 +2790,19 @@
         }
 
         function syncSaveType() {
-            const isHtml = saveType.value === 'html';
-            const isVideo = saveType.value === 'video';
+            const isHtml = saveType.value === 'html' || saveType.value === 'flight-html';
+            const isVideo = isVideoSave();
+            for (const option of saveType.options) {
+                if (option.value.startsWith('flight-')) option.hidden = option.disabled = !flight.take;
+            }
+            saveFlightOptions();
             document.getElementById('savePngOptions').hidden = isHtml;
             document.getElementById('saveVideoOptions').hidden = !isVideo;
+            videoAnimation.parentElement.hidden = isFlightVideo();
+            videoCycles.parentElement.hidden = isFlightVideo();
+            document.getElementById('savePngOptions').querySelectorAll('.save-camera-field').forEach(field => {
+                field.hidden = isFlightVideo();
+            });
             document.getElementById('saveHtmlDescription').hidden = !isHtml;
             document.getElementById('saveButtonLabel').textContent = isHtml ? 'Save HTML' : isVideo ? 'Save Video' : 'Save Image';
             saveButton.disabled = false;
@@ -2904,7 +2825,7 @@
             const values = new Map(parameterControls.values);
             graph.equationFunctions = graph.equationFunctions.map(row => {
                 if (!row.func._parameterNames?.length) return row;
-                return { ...row, func: parseEquationString(row.func._source, values) ?? row.func };
+                return { ...row, func: compileGraphEquation(row.func._source, values, row.func.defaults) ?? row.func };
             });
 
             return frame => {
@@ -2937,7 +2858,12 @@
                 const surface = document.createElement('canvas');
                 surface.width = plan.width;
                 surface.height = plan.height;
-                const renderFrame = makeVideoFrameRenderer(surface, tracks, plan);
+                let renderFrame;
+                if (isFlightVideo()) {
+                    const take = flight.take;
+                    const savedFrame = prepareFlightPlayback(take);
+                    renderFrame = frame => displayGraph(savedFrame(Math.min(frame / plan.fps, flightDuration(take))), surface);
+                } else renderFrame = makeVideoFrameRenderer(surface, tracks, plan);
                 const preview = document.createElement('canvas');
                 preview.width = Math.min(480, plan.width);
                 preview.height = Math.max(1, Math.round(preview.width * plan.height / plan.width));
@@ -2975,6 +2901,7 @@
             } finally {
                 videoController = null;
                 parameterControls.suspend(false);
+                parameterControls.requestRepaint();
                 for (const field of videoFields) field.disabled = false;
                 videoProgress.hidden = true;
                 videoPreview.replaceChildren();
@@ -2983,20 +2910,21 @@
         }
 
         saveType.addEventListener('change', syncSaveType);
+        includeRecordedFlight.addEventListener('change', saveFlightOptions);
         videoResolution.addEventListener('change', applyVideoResolution);
         videoAnimation.addEventListener('change', updateVideoSummary);
         videoFps.addEventListener('input', updateVideoSummary);
         videoCycles.addEventListener('input', updateVideoSummary);
         for (const id of ['saveWidthInput', 'saveHeightInput']) {
             document.getElementById(id).addEventListener('input', () => {
-                if (saveType.value === 'video') videoResolution.value = 'custom';
+                if (isVideoSave()) videoResolution.value = 'custom';
                 requestAnimationFrame(updateVideoSummary);
             });
         }
         cancelVideoButton.addEventListener('click', () => videoController?.abort());
         saveButton.addEventListener('click', () => {
-            if (saveType.value === 'html') downloadFuzzygraph(getAppConfig({ compact: false }));
-            else if (saveType.value === 'video') saveAnimationVideo();
+            if (saveType.value === 'html' || saveType.value === 'flight-html') downloadFuzzygraph(htmlSaveConfig());
+            else if (isVideoSave()) saveAnimationVideo();
             else saveImage();
         });
 
@@ -3140,13 +3068,17 @@
             if (visible) {
                 saveWidth.set(canvas.width);
                 saveHeight.set(canvas.height);
-                saveCenterX.set(xCenter.get());
-                saveCenterY.set(yCenter.get());
-                const currentZoom = zoom.get();
+                const replay = flight.currentFrame();
+                saveCenterX.set(replay?.camera.xCenter ?? xCenter.get());
+                saveCenterY.set(replay?.camera.yCenter ?? yCenter.get());
+                const currentZoom = replay?.camera.zoom ?? zoom.get();
                 saveZoom.set(currentZoom);
                 saveYHeight.set(getYHeightFromZoom(currentZoom));
-                saveShowAxes.set(showAxes.get());
+                saveShowAxes.set(replay?.look.showAxes ?? showAxes.get());
                 saveDefaultConfig.set(true);
+                includeRecordedFlight.checked = false;
+                saveFlightAutoplay.checked = flight.autoplay;
+                if (!flight.take && saveType.value.startsWith('flight-')) saveType.value = 'image';
                 syncSaveType();
             } else videoController?.abort();
         });
@@ -3159,10 +3091,9 @@
 
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
-                if (showCymaticsModal.get() || showMandelbrotModal.get() || showJuliaModal.get()) {
+                if (showCymaticsModal.get() || showFractalModal.get()) {
                     showCymaticsModal.set(false);
-                    showMandelbrotModal.set(false);
-                    showJuliaModal.set(false);
+                    showFractalModal.set(false);
                     return;
                 }
                 if (keyboardEditor) {
@@ -3367,11 +3298,12 @@
         const parameterTemplate = document.getElementById('equationParameterTemplate');
         const parameterControls = createEquationParameterControls(parameterTemplate, document.getElementById('animationList'), paintGraph, {
             playAll: document.getElementById('animationPlayAll'),
-            pauseAll: document.getElementById('animationPauseAll')
+            pauseAll: document.getElementById('animationPauseAll'),
+            viewPlayPause: document.getElementById('viewPlayPause')
         });
         const equationSources = new WeakMap();
         const animationSettings = new Map([
-            ['colorStart', { name: 'Color start', store: colorStart, min: 0, max: 256 }],
+            ['colorStart', { name: 'Color start', store: colorStart, min: 0, max: COLOR_TABLE_SIZE, integer: true, period: COLOR_TABLE_SIZE }],
             ['hueShiftDegrees', { name: 'Hue shift', store: hueShiftDegrees, min: 0, max: 360 }],
             ['saturationPercent', { name: 'Saturation', store: saturationPercent, min: -100, max: 100 }],
             ['luminosityPercent', { name: 'Luminosity', store: luminosityPercent, min: -100, max: 100 }],
@@ -3393,7 +3325,9 @@
             const value = Math.max(config.limitMin ?? -Infinity, initial);
             const min = Math.min(config.min, value);
             const max = Math.max(config.max, value);
-            parameterControls.addSetting(key, config.name, { min, max, value, limitMin: config.limitMin }, next => {
+            const { limitMin, integer, period } = config;
+            parameterControls.addSetting(key, config.name, { min, max, value, limitMin, integer, period }, next => {
+                if (key === 'zoom' && flight.recording) return;
                 applyingAnimation = true;
                 try { config.store.set(next); }
                 finally { applyingAnimation = false; }
@@ -3406,14 +3340,20 @@
                 if (!applyingAnimation && value !== null && value !== '') parameterControls.settingChanged(key, Number(value));
             });
         }
-        document.getElementById('addSettingAnimation').addEventListener('click', () => addSettingAnimation(animationSettingSelect.value));
+        animationSettingSelect.add(new Option('Zoom Flight', 'zoom-flight'));
+        document.getElementById('addSettingAnimation').addEventListener('click', () => {
+            if (animationSettingSelect.value === 'zoom-flight') flight.add();
+            else addSettingAnimation(animationSettingSelect.value);
+        });
 
         for (const [sliderId, buttonId, name] of [
             ['fuzzyInput', 'fuzzyLevelDisplay', 'fuzzy level'],
+            ['colorStartInput', 'colorStartDisplay', 'color start'],
             ['hueShiftInput', 'hueShiftDisplay', 'hue shift'],
             ['saturationAdjustInput', 'saturationAdjustDisplay', 'saturation'],
             ['luminosityAdjustInput', 'luminosityAdjustDisplay', 'luminosity'],
-            ['equationSmoothing', 'equationSmoothingValue', 'smoothing']
+            ['equationSmoothing', 'equationSmoothingValue', 'smoothing'],
+            ['flightZoomSpeed', 'flightZoomSpeedDisplay', 'Zoom Flight speed']
         ]) {
             const slider = document.getElementById(sliderId);
             const button = document.getElementById(buttonId);
@@ -3588,17 +3528,16 @@
             const previous = equationSources.get(element);
             if (previous?.text === text) return;
             const { equation: source, rotationDegrees: angle } = parseRotationWrapper(text);
-            const preset = isMandelbrotEquation(source) || isJuliaEquation(source);
-            let parsed = null;
-            if (source && !preset) {
+            let parsed = null, error;
+            if (source) {
                 try {
-                    parsed = parseEquationString(source, parameterControls.values);
-                } catch (error) {
-                    console.warn('Could not parse equation:', error);
+                    parsed = compileGraphEquation(source, parameterControls.values);
+                } catch (failure) {
+                    error = failure.message;
                 }
             }
-            equationSources.set(element, { text, source, angle, parsed });
-            if (parsed || !source || preset) {
+            equationSources.set(element, { text, source, angle, parsed, error });
+            if (parsed || !source) {
                 parameterControls.sync(element, parsed?._parameterNames ?? []);
             }
         }
@@ -3787,7 +3726,7 @@
 
         // CONTROL PANEL / Fuzzy
         fuzzyLevel.subscribe((fuzzyVal) => {
-            document.getElementById('fuzzyLevelDisplay').textContent = formatNumber(Number(fuzzyVal)) + '%';
+            document.getElementById('fuzzyLevelDisplay').textContent = (Math.trunc(Number(fuzzyVal) * 10) / 10).toFixed(1) + '%';
             document.getElementById('fuzzyInput').value = fuzzyVal;
             scheduleRepaint();
         });
@@ -3900,9 +3839,9 @@
 
             const canvas = document.getElementById('colorPreview');
             const ctx = canvas.getContext('2d');
-            const color = getMatplotlibColormap(
-                0, 1, colorMap.get(), reverseColor.get(), invertColor.get(),
-                colorCycles.get(), colorStart.get(), 1, hueShiftDegrees.get(),
+            const color = getGraphColormap(
+                colorMap.get(), reverseColor.get(), invertColor.get(),
+                colorCycles.get(), colorStart.get(), hueShiftDegrees.get(),
                 saturationPercent.get(), luminosityPercent.get()
             );
             for (let x = 0; x < canvas.width; x++) {
@@ -3929,6 +3868,7 @@
 
         // Zoom In
         document.getElementById('zoomInButton').addEventListener('click', () => {
+            if (flight.controlsCamera) return;
             zoom.set(zoom.get() * ZOOM_RATE);
 
             // If not in advancedMode, clear min and max overrides on zoom. The reason is because
@@ -3941,6 +3881,7 @@
         });
         // Zoom Out
         document.getElementById('zoomOutButton').addEventListener('click', () => {
+            if (flight.controlsCamera) return;
             zoom.set(zoom.get() * (1 / ZOOM_RATE));
 
             // If not in advancedMode, clear min and max overrides on zoom. The reason is because
@@ -3953,6 +3894,7 @@
         });
         // Home
         document.getElementById('homeButton').addEventListener('click', () => {
+            if (flight.controlsCamera) return;
             zoom.set(1);
             xCenter.set(0);
             yCenter.set(0);
@@ -3961,6 +3903,7 @@
 
         // Goto
         document.getElementById('gotoButton').addEventListener('click', () => {
+            if (flight.controlsCamera) return;
             showGotoModal.set(true);
         });
 
@@ -3968,6 +3911,77 @@
 
         const canvas = document.getElementById('mainCanvas');
         const ctx = canvas.getContext('2d');
+
+        const flightLookKeys = ['combineMode', 'fuzzyLevel', 'colorMap', 'reverseColor', 'invertColor', 'colorStart',
+            'colorCycles', 'hueShiftDegrees', 'saturationPercent', 'luminosityPercent', 'minOverride', 'maxOverride', 'showAxes'];
+        function prepareFlightPlayback(take) {
+            const values = new Map();
+            const scenes = new Map();
+            return time => {
+                const { camera, look } = flightState(take, time);
+                values.clear();
+                for (const [name, value] of look.variables) values.set(name, value);
+                if (!scenes.has(look.scene)) {
+                    const scene = take.scenes[look.scene];
+                    const defaults = fractalDefaults(scene);
+                    const rows = [];
+                    for (const row of normalizeEquations(scene.equations)) {
+                        if (!row.enabled || !row.weight) continue;
+                        const { equation: source, rotationDegrees: angle } = parseRotationWrapper(row.text);
+                        try {
+                            const func = compileGraphEquation(source, values, defaults);
+                            if (func) rows.push({ func, weight: row.weight, smoothing: row.smoothing,
+                                rotation: toRadians(angle % 360 + row.rotationDegrees % 360) });
+                        } catch { /* The recording can include a row that was invalid when captured. */ }
+                    }
+                    scenes.set(look.scene, rows);
+                }
+                return {
+                    ...Object.fromEntries(flightLookKeys.map(key => [key, Object.hasOwn(look, key) ? look[key] : take.project[key]])),
+                    equationFunctions: scenes.get(look.scene), xCenter: camera.xCenter, yCenter: camera.yCenter,
+                    zoom: camera.zoom, yHeight: getYHeightFromZoom(camera.zoom),
+                    rotationRadians: toRadians(camera.rotationDegrees)
+                };
+            };
+        }
+
+        function flightStillConfig() {
+            const frame = flight.currentFrame();
+            if (!frame) return undefined;
+            const scene = flight.take.scenes[frame.look.scene];
+            const values = new Map(frame.look.variables);
+            return {
+                ...scene, ...frame.camera,
+                ...Object.fromEntries(flightLookKeys.filter(key => Object.hasOwn(frame.look, key)).map(key => [key, frame.look[key]])),
+                animations: [],
+                equations: scene.equations.map(row => ({ ...row, parameters: (row.parameters ?? []).map(parameter => {
+                    const { playing, step, ...staticParameter } = parameter;
+                    return { ...staticParameter, value: values.get(parameter.name) ?? parameter.value };
+                }) }))
+            };
+        }
+
+        const flight = bindZoomFlight({
+            canvas,
+            camera: () => ({ xCenter: xCenter.get(), yCenter: yCenter.get(), zoom: zoom.get(), rotationDegrees: rotationDegrees.get() }),
+            span: getYHeight,
+            move(camera) {
+                xCenter.set(camera.xCenter);
+                yCenter.set(camera.yCenter);
+                zoom.set(camera.zoom);
+            },
+            project: () => getAppConfig({ compact: false }),
+            sceneKey: () => equations.get(),
+            capture(scene) {
+                const graph = currentGraphConfig();
+                return { scene, variables: [...parameterControls.values],
+                    ...Object.fromEntries(flightLookKeys.map(key => [key, graph[key]])) };
+            },
+            prepare: prepareFlightPlayback,
+            requestFrame: parameterControls.requestRepaint,
+            save: showFlightSave
+        });
+        parameterControls.drive(flight);
         let dragState = {
             isDragging: false,
             startX: 0,
@@ -4034,6 +4048,7 @@
 
         // Mouse down event
         canvas.addEventListener('mousedown', (event) => {
+            if (flight.controlsCamera) return;
             dragState.startX = event.x;
             dragState.startY = event.y;
             dragState.isDragging = true;
@@ -4041,6 +4056,7 @@
 
         // Mouse up event
         canvas.addEventListener('mouseup', (event) => {
+            if (flight.controlsCamera) return;
             dragState.isDragging = false;
             updatePosition(event)
         });
@@ -4051,6 +4067,7 @@
         });
 
         canvas.addEventListener('dblclick', (event) => {
+            if (flight.controlsCamera) return;
             event.preventDefault();
             const rect = canvas.getBoundingClientRect();
             const sx = canvas.width / rect.width;
@@ -4075,6 +4092,7 @@
         });
 
         canvas.addEventListener('touchstart', (e) => {
+            if (flight.controlsCamera) return;
             e.preventDefault(); // Prevent scrolling
             const touch = e.touches[0];
             dragState.startX = touch.clientX;
@@ -4083,8 +4101,9 @@
         });
 
         canvas.addEventListener('touchend', (e) => {
+            if (flight.controlsCamera) return;
             dragState.isDragging = false;
-            const touch = event.changedTouches[0];
+            const touch = e.changedTouches[0];
             // Make event look like destktop so updatePosition(e) works
             e.x = touch.clientX;
             e.y = touch.clientY;
@@ -4121,14 +4140,15 @@
 
         canvas.addEventListener('mousemove', (event) => {
             // Don't overwrite the "Loading..." message
-            if (isLoading.get()) return;
+            if (isLoading.get() || flight.active) return;
 
             const precision = getPrecision();
 
             const r = canvas.getBoundingClientRect();
             const sx = canvas.width / r.width, sy = canvas.height / r.height;
-            const yHeightVal = getYHeight();
-            const windowBounds = calcWindowBounds(xCenter.get(), yCenter.get(), yHeightVal, canvas.width, canvas.height);
+            const yHeightVal = displayedGraph?.yHeight ?? getYHeight();
+            const windowBounds = calcWindowBounds(displayedGraph?.xCenter ?? xCenter.get(),
+                displayedGraph?.yCenter ?? yCenter.get(), yHeightVal, canvas.width, canvas.height);
             var pixelToXMapper = makeLinearMapper([0, canvas.width], [windowBounds['xMin'], windowBounds['xMax']], false);
             var pixelToYMapper = makeLinearMapper([canvas.height, 0], [windowBounds['yMin'], windowBounds['yMax']], false);
             const xPixel = (event.clientX - r.left) * sx;
@@ -4140,11 +4160,11 @@
             document.getElementById('hoverMsgDiv').style.display = 'block';
 
             const pixelValuesTemp = pixelValuesStore.get();
-            if (pixelValuesTemp && pixelValuesTemp.length) {
+            if (pixelValuesTemp?.length || sampleFractalPixel) {
                 const px = Math.floor(xPixel);
                 const py = Math.floor(yPixel);
                 if (px >= 0 && px < canvas.width && py >= 0 && py < canvas.height) {
-                    const errorVal = pixelValuesTemp[py * canvas.width + px];
+                    const errorVal = sampleFractalPixel ? sampleFractalPixel(px, py) : pixelValuesTemp[py * canvas.width + px];
                     if (Number.isFinite(errorVal)) {
                         const isFractal = fractal_mode.get();
                         const errorValStr = isFractal ? Math.round(errorVal).toString() : errorVal.toFixed(precision);
@@ -4305,9 +4325,12 @@
             editor.focus({ preventScroll: true });
         }
 
-        function insertGeneratedEquation(text) {
+        function insertGeneratedEquation(text, rotationDegrees) {
             const editor = generatorEditor ?? equationInput();
             replaceEditorText(editor, text, 0, editor.value.length);
+            if (rotationDegrees === undefined) return;
+            if (editor === equationModalTextarea) equationRotation.value = rotationDegrees;
+            else updateEquation(Number(editor.closest('.equation-row').dataset.equationIndex), { rotationDegrees });
         }
 
         document.addEventListener('keydown', event => {
@@ -4500,7 +4523,7 @@
                 invertColor.set(configObj['invertColor']);
             }
             if (configObj['colorStart'] !== null && typeof configObj['colorStart'] !== 'undefined') {
-                colorStart.set(configObj['colorStart']);
+                colorStart.set(integerColorStart(configObj['colorStart']));
             }
             if (configObj['colorCycles'] !== null && typeof configObj['colorCycles'] !== 'undefined') {
                 colorCycles.set(configObj['colorCycles']);
@@ -4556,6 +4579,15 @@
                     for (const saved of configObj.animations) if (saved) addSettingAnimation(saved.key, saved);
                 }
             }
+
+            if (Object.hasOwn(configObj, 'flight')) {
+                try {
+                    flight.load(configObj.flight, configObj.flightAutoplay === true);
+                } catch (error) {
+                    document.getElementById('flightStatus').textContent = error.message;
+                    console.warn(error);
+                }
+            } else if (legacy || Array.isArray(configObj.equations)) flight.load(undefined, true);
 
         }
 
@@ -4709,162 +4741,64 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        const mandelbrotModal = document.getElementById('mandelbrotModal');
-        const openMandelbrotBtn = document.getElementById('openMandelbrotModal');
-        const closeMandelbrotBtn = document.getElementById('mandelbrotModalClose');
-        const insertMandelbrotBtn = document.getElementById('insertMandelbrotButton');
-        const maxIterationsInput = document.getElementById('maxIterationsInput');
-        const thresholdInput = document.getElementById('thresholdInput');
-        const juliaModal = document.getElementById('juliaModal');
-        const openJuliaBtn = document.getElementById('openJuliaModal');
-        const closeJuliaBtn = document.getElementById('juliaModalClose');
-        const insertJuliaBtn = document.getElementById('insertJuliaButton');
-        const juliaMaxIterationsInput = document.getElementById('juliaMaxIterationsInput');
-        const juliaThresholdInput = document.getElementById('juliaThresholdInput');
-        const juliaCRealInput = document.getElementById('juliaCRealInput');
-        const juliaCImagInput = document.getElementById('juliaCImagInput');
+        const fractalModal = document.getElementById('fractalModal');
+        const fractalRuleInput = document.getElementById('fractalRule');
+        const fractalRotation = document.getElementById('fractalRotation');
+        const fractalError = document.getElementById('fractalError');
+        const fractalFields = [
+            ['iterations', 'iterations', 'fractalIterations'],
+            ['maxIterations', 'max_iterations', 'fractalMaxIterations'],
+            ['escapeRadius', 'escape_radius', 'fractalEscapeRadius'],
+            ['juliaR', 'julia_r', 'fractalJuliaR'],
+            ['juliaC', 'julia_c', 'fractalJuliaC']
+        ].map(([key, argument, id]) => [key, argument, document.getElementById(id)]);
+        let fractalPreset = 'mandelbrot';
 
-        if (maxIterationsInput) maxIterationsInput.value = max_iterations.get();
-        if (thresholdInput) thresholdInput.value = threshold.get();
-        if (juliaMaxIterationsInput) juliaMaxIterationsInput.value = max_iterations.get();
-        if (juliaThresholdInput) juliaThresholdInput.value = threshold.get();
-        if (juliaCRealInput) juliaCRealInput.value = juliaCReal.get();
-        if (juliaCImagInput) juliaCImagInput.value = juliaCImag.get();
-
-        showMandelbrotModal.subscribe((isOpen) => {
-            if (!mandelbrotModal) return;
-            mandelbrotModal.classList.toggle('hidden', !isOpen);
-            if (isOpen) openEquationGenerator(maxIterationsInput);
+        showFractalModal.subscribe(open => {
+            fractalModal.classList.toggle('hidden', !open);
+            if (open) openEquationGenerator(fractalRuleInput);
             else closeEquationGenerator();
         });
-
-        showJuliaModal.subscribe((isOpen) => {
-            if (!juliaModal) return;
-            juliaModal.classList.toggle('hidden', !isOpen);
-            if (isOpen) openEquationGenerator(juliaMaxIterationsInput);
-            else closeEquationGenerator();
-        });
-
-        if (openMandelbrotBtn) {
-            openMandelbrotBtn.addEventListener('click', () => {
-                const { equation: source } = parseRotationWrapper(keyboardEditor?.value ?? equationInput().value);
-                if (isMandelbrotEquation(source)) {
-                    const values = parseMandelbrotParams(source, {
-                        defaultMax: max_iterations.get(), defaultThreshold: threshold.get()
-                    });
-                    max_iterations.set(values.maxVal);
-                    threshold.set(values.thresholdVal);
+        for (const [id, preset] of [['openMandelbrotModal', 'mandelbrot'], ['openJuliaModal', 'julia']]) {
+            document.getElementById(id).addEventListener('click', () => {
+                fractalPreset = preset;
+                const editor = keyboardEditor ?? equationInput();
+                const { equation: source, rotationDegrees: wrappedRotation } = parseRotationWrapper(editor.value);
+                const rowRotation = editor === equationModalTextarea ? equationRotation.valueAsNumber
+                    : equations.get()[Number(editor.closest('.equation-row').dataset.equationIndex)].rotationDegrees;
+                const rotation = wrappedRotation + (Number.isFinite(rowRotation) ? rowRotation : 0);
+                let existing;
+                try {
+                    if (isFractalRow(source)) existing = parseFractalRow(source, parameterControls.values, fractalDefaults());
+                } catch { /* Start with the preset if the current expression is incomplete. */ }
+                if (existing?.preset !== preset) existing = undefined;
+                const func = existing ?? parseFractalRow(fractalCall(preset));
+                const values = fractalState(func);
+                document.getElementById('fractalModalTitle').textContent = preset === 'julia' ? 'Insert Julia' : 'Insert Mandelbrot';
+                fractalRuleInput.value = func.rule;
+                fractalRotation.value = Number.isFinite(rotation) ? rotation : (wrappedRotation % 360 + rowRotation % 360);
+                fractalError.textContent = '';
+                for (const [key, argument, input] of fractalFields) {
+                    input.value = func.argumentsByKey.get(argument) ?? values[key];
+                    input.disabled = input.parentElement.classList.contains('fractal-julia') && preset !== 'julia';
+                    input.parentElement.hidden = input.disabled;
                 }
-                showMandelbrotModal.set(true);
+                showFractalModal.set(true);
             });
         }
-
-        if (openJuliaBtn) {
-            openJuliaBtn.addEventListener('click', () => {
-                const { equation: source } = parseRotationWrapper(keyboardEditor?.value ?? equationInput().value);
-                if (isJuliaEquation(source)) {
-                    const values = parseJuliaParams(source, {
-                        defaultMax: max_iterations.get(), defaultThreshold: threshold.get(),
-                        defaultCRe: juliaCReal.get(), defaultCIm: juliaCImag.get()
-                    });
-                    max_iterations.set(values.maxVal);
-                    threshold.set(values.thresholdVal);
-                    juliaCReal.set(values.cRe);
-                    juliaCImag.set(values.cIm);
-                }
-                showJuliaModal.set(true);
-            });
-        }
-
-        if (closeMandelbrotBtn) {
-            closeMandelbrotBtn.addEventListener('click', () => showMandelbrotModal.set(false));
-        }
-
-        if (closeJuliaBtn) {
-            closeJuliaBtn.addEventListener('click', () => showJuliaModal.set(false));
-        }
-
-        if (maxIterationsInput) {
-            maxIterationsInput.addEventListener('input', (e) => {
-                const val = Number(e.target.value);
-                max_iterations.set(Number.isFinite(val) ? val : 0);
-            });
-        }
-
-        if (thresholdInput) {
-            thresholdInput.addEventListener('input', (e) => {
-                const val = Number(e.target.value);
-                threshold.set(Number.isFinite(val) ? val : 0);
-            });
-        }
-
-        if (juliaMaxIterationsInput) {
-            juliaMaxIterationsInput.addEventListener('input', (e) => {
-                const val = Number(e.target.value);
-                max_iterations.set(Number.isFinite(val) ? val : 0);
-            });
-        }
-
-        if (juliaThresholdInput) {
-            juliaThresholdInput.addEventListener('input', (e) => {
-                const val = Number(e.target.value);
-                threshold.set(Number.isFinite(val) ? val : 0);
-            });
-        }
-
-        if (juliaCRealInput) {
-            juliaCRealInput.addEventListener('input', (e) => {
-                const val = Number(e.target.value);
-                juliaCReal.set(Number.isFinite(val) ? val : 0);
-            });
-        }
-
-        if (juliaCImagInput) {
-            juliaCImagInput.addEventListener('input', (e) => {
-                const val = Number(e.target.value);
-                juliaCImag.set(Number.isFinite(val) ? val : 0);
-            });
-        }
-
-        max_iterations.subscribe((val) => {
-            if (maxIterationsInput) maxIterationsInput.value = val;
-            if (juliaMaxIterationsInput) juliaMaxIterationsInput.value = val;
+        document.getElementById('fractalModalClose').addEventListener('click', () => showFractalModal.set(false));
+        document.getElementById('fractalForm').addEventListener('submit', event => {
+            event.preventDefault();
+            try {
+                const settings = Object.fromEntries(fractalFields.map(([key, , input]) => [key, input.value.trim()]));
+                const source = fractalCall(fractalPreset, settings, fractalRuleInput.value.trim());
+                if (!parseFractalRow(source, parameterControls.values)) throw new Error('Enter a valid fractal definition.');
+                insertGeneratedEquation(source, fractalRotation.valueAsNumber);
+                showFractalModal.set(false);
+            } catch (error) {
+                fractalError.textContent = error.message;
+            }
         });
-
-        threshold.subscribe((val) => {
-            if (thresholdInput) thresholdInput.value = val;
-            if (juliaThresholdInput) juliaThresholdInput.value = val;
-        });
-
-        juliaCReal.subscribe((val) => {
-            if (juliaCRealInput) juliaCRealInput.value = val;
-        });
-
-        juliaCImag.subscribe((val) => {
-            if (juliaCImagInput) juliaCImagInput.value = val;
-        });
-
-        if (insertMandelbrotBtn) {
-            insertMandelbrotBtn.addEventListener('click', () => {
-                const maxVal = Number(max_iterations.get()) || 100;
-                const thresholdVal = Number(threshold.get()) || 2;
-                const eqStr = `mandelbrot(max_iterations=${maxVal}, threshold=${thresholdVal})`;
-                insertGeneratedEquation(eqStr);
-                showMandelbrotModal.set(false);
-            });
-        }
-
-        if (insertJuliaBtn) {
-            insertJuliaBtn.addEventListener('click', () => {
-                const maxVal = Number(max_iterations.get()) || 100;
-                const thresholdVal = Number(threshold.get()) || 2;
-                const cReVal = Number(juliaCReal.get());
-                const cImVal = Number(juliaCImag.get());
-                const eqStr = `julia(max_iterations=${maxVal}, threshold=${thresholdVal}, c_re=${cReVal}, c_im=${cImVal})`;
-                insertGeneratedEquation(eqStr);
-                showJuliaModal.set(false);
-            });
-        }
 
         const modal = document.getElementById('cymaticsModal');
         const openBtn = document.getElementById('openCymaticsModal');

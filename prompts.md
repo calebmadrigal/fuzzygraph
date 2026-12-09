@@ -102,11 +102,46 @@ Make it where for animation, 30 steps and 30 steps/second is default.
 In the equation settings, add a rotation feature so each equation can be rotated.
 
 
-≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈ ≈
+## Prompt 12 (2026-12-09)
 
-TODO: Merge the FuzzyGraph/fractal app logic into FuzzyGraph. Instead of having a "Fractal definition" section in the side bar, this should allow the fractal to be inserted as a list item which will show up in the equations list using the current function call notation used in FuzzyGraph (along with all params such as iterations, max_iterations, escape_radius, julia_r and julia_c. Add a Fractal section to they virutal keyboard that allows inserting one of these. Ensure that this can be implemented in a way where the FuzzyGraph/Fractal rendering for deeper zoom can be maintained. If it can't pause and ask clarifying questions.
+Merge the FuzzyGraph/fractal app logic into FuzzyGraph. Instead of having a "Fractal definition" section in the side bar, this should allow the fractal to be inserted as a list item which will show up in the equations list using the current function call notation used in FuzzyGraph (along with all params such as iterations, max_iterations, escape_radius, julia_r and julia_c. Add a Fractal section to they virutal keyboard that allows inserting one of these. Ensure that this can be implemented in a way where the FuzzyGraph/Fractal rendering for deeper zoom can be maintained. If it can't pause and ask clarifying questions.
 
 In the animate section, add a Zoom flight as an animation option. If this is selected, it will any other animations will continue (if they are currently playing), and the user can record a flight. If a zoom fliht is recorded, the similar save options will appear in the save dialog as those defined in FuzzyGraph/Fractal. A recorded flight will be available as an animation which can replay automatically if desired.
 
+
+## Prompt 13 (2026-12-09)
+
+Truncate the fuzzy level to one decimal place.
+Make color start be treated as an integer everywhere (including in animation values).
+Use a slider for color start. Also, for some reason, it appears that animationing color start from 0 to 256 (and repeating) is not smooth, unlike FuzzyGraph/Fractal (file:///Users/caleb/Repos/fuzzygraph/fractal/dist/index.html). Is there some reason more like 512 as a max produces smooth color cycling? Shouldn't there only be 256 colors?
+
+
+## Prompt 14 (2026-12-09)
+
+Add the ability to delete a recorded flight (like how you can remove other animations).
+
+## Prompt 15 (2026-12-09)
+
+Remove the space shop icon from the zoom flight record mode.
+
+Smoothing in the equation modal doesn't appear to do anything. It should instead work similar to the fuzzy level (using exponents for smoothing or flattening).
+
+The Julia and Mandelbrot modals should add a rotation entry.
+
+Remove the Fractal section on the virtual keyboard and move Julia and Mandelbrot under Generators.
+
+Also add a zoom text (zoom=50%) to the bottom right over the main view area (simlar to file:///Users/caleb/Repos/fuzzygraph/fractal/dist/index.html)
+
+
+## Prompt 16 (2026-12-09)
+
+Add the ability to remove the entire zoom flight animation object (not just the flight, but also keep the remove flight button).
+
+Replace the text "Combine" with "Combine mode" in the Equation section.
+
+
+## Prompt 17 (2026-12-09)
+
+Add a Play/Pause button similar to in Cymatics.art overlaying the main display area. Make this button below the other buttons, and only make it visible when there is a possible animation.
 
 

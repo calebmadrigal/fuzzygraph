@@ -3,15 +3,20 @@ import { editExactValue } from './exact_slider.js';
 const FRAME_INTERVAL_MS = 1000 / 30;
 
 export function createParameter(name, saved = {}, defaults = { min: -5, max: 5, value: 1 }) {
-  const hasRange = Number.isFinite(saved.min) && Number.isFinite(saved.max) && saved.min < saved.max &&
-    (defaults.limitMin === undefined || saved.min >= defaults.limitMin);
-  const min = hasRange ? saved.min : defaults.min;
-  const max = hasRange ? saved.max : defaults.max;
-  const value = Math.min(max, Math.max(min, Number.isFinite(saved.value) ? saved.value : defaults.value));
+  const quantize = value => defaults.integer && Number.isFinite(value) ? Math.round(value) : value;
+  const savedMin = quantize(saved.min);
+  const savedMax = quantize(saved.max);
+  const hasRange = Number.isFinite(savedMin) && Number.isFinite(savedMax) && savedMin < savedMax &&
+    (defaults.limitMin === undefined || savedMin >= defaults.limitMin);
+  const min = hasRange ? savedMin : defaults.min;
+  const max = hasRange ? savedMax : defaults.max;
+  const value = Math.min(max, Math.max(min, quantize(Number.isFinite(saved.value) ? saved.value : defaults.value)));
   const mode = ['repeat', 'reverse-repeat'].includes(saved.mode) ? saved.mode : 'ping-pong';
   const steps = Number.isSafeInteger(saved.steps) && saved.steps > 0 && saved.steps <= Math.floor(Number.MAX_SAFE_INTEGER / 2) ? saved.steps : 30;
   const speed = Number.isFinite(saved.speed) && saved.speed >= 0.001 && saved.speed <= 1000000 ? saved.speed : 30;
   const parameter = { name, min, max, value, mode, steps, speed, step: null };
+  if (defaults.integer) parameter.integer = true;
+  if (defaults.period) parameter.period = defaults.period;
   const savedStep = saved.step ?? (Number.isFinite(saved.progress) ? Math.round(saved.progress * steps) : null);
   if (saved.playing === true && Number.isSafeInteger(savedStep) && savedStep >= 0) {
     parameter.step = savedStep % animationPeriod(parameter);
@@ -19,16 +24,19 @@ export function createParameter(name, saved = {}, defaults = { min: -5, max: 5, 
   return parameter;
 }
 
-export function animationPeriod({ steps, mode }) {
-  return mode === 'ping-pong' ? steps * 2 : steps + 1;
+export function animationPeriod({ min, max, steps, mode, period }) {
+  if (mode === 'ping-pong') return steps * 2;
+  // Repeating a whole number of palette cycles would otherwise display the same color phase twice.
+  return period && (max - min) % period === 0 ? steps : steps + 1;
 }
 
-export function animationValue({ min, max, steps, mode }, step) {
+export function animationValue({ min, max, steps, mode, integer }, step) {
   let position = step;
   if (mode === 'reverse-repeat') position = steps - step;
   else if (mode === 'ping-pong' && step > steps) position = 2 * steps - step;
   const fraction = position / steps;
-  return min * (1 - fraction) + max * fraction;
+  const value = min * (1 - fraction) + max * fraction;
+  return integer ? Math.round(value) : value;
 }
 
 function stepAtValue({ min, max, value, steps, mode }) {
@@ -63,7 +71,7 @@ export function groupEquations(rowNames) {
   return [...groups.values()];
 }
 
-export function createEquationParameterControls(template, list, repaint, { playAll, pauseAll }) {
+export function createEquationParameterControls(template, list, repaint, { playAll, pauseAll, viewPlayPause }) {
   const rows = new WeakMap();
   const variables = new Map();
   const values = new Map();
@@ -76,27 +84,52 @@ export function createEquationParameterControls(template, list, repaint, { playA
   let lastFrameTime = null;
   let repaintPending = false;
   let suspended = false;
+  let frameDriver;
+  const hasWork = () => playing.size > 0 || frameDriver?.active;
+  const anyPlaying = () => playing.size > 0 || frameDriver?.replaying === true;
 
   function rowState(row) {
     if (!rows.has(row)) rows.set(row, new Set());
     return rows.get(row);
   }
 
+  function updateViewPlaybackButton() {
+    const hidden = tracks.size === 0 && !frameDriver?.hasReplay;
+    if (viewPlayPause.hidden !== hidden) viewPlayPause.hidden = hidden;
+    const active = anyPlaying();
+    if (viewPlayPause.getAttribute('aria-pressed') === String(active)) return;
+    const label = active ? 'Pause animations' : 'Play animations';
+    viewPlayPause.setAttribute('aria-pressed', String(active));
+    viewPlayPause.setAttribute('aria-label', label);
+    viewPlayPause.title = label;
+  }
+
   function updatePlaybackButtons() {
     playAll.disabled = tracks.size === 0;
     pauseAll.disabled = playing.size === 0;
+    updateViewPlaybackButton();
   }
 
-  playAll.addEventListener('click', () => {
+  function playTracks(restart) {
     lastFrameTime = null;
     for (const track of tracks) {
-      track.step = null;
+      if (restart) track.step = null;
       play(track, true);
     }
-  });
-  pauseAll.addEventListener('click', () => {
+  }
+
+  function pauseTracks() {
     for (const track of playing) play(track, false);
     lastFrameTime = null;
+  }
+
+  playAll.addEventListener('click', () => playTracks(true));
+  pauseAll.addEventListener('click', pauseTracks);
+  viewPlayPause.addEventListener('click', () => {
+    const resume = !anyPlaying();
+    if (resume) playTracks(false);
+    else pauseTracks();
+    frameDriver?.setReplayPlaying(resume);
   });
   updatePlaybackButtons();
 
@@ -105,11 +138,13 @@ export function createEquationParameterControls(template, list, repaint, { playA
   }
 
   function requestRepaint() {
+    updateViewPlaybackButton();
     repaintPending = true;
     scheduleFrame();
   }
 
   function setValue(track, value, updateStep = false, notify = true) {
+    if (track.integer) value = Math.round(value);
     track.value = value;
     if (updateStep && track.step !== null) {
       const step = stepAtValue(track);
@@ -118,7 +153,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
       track.accumulated = 0;
     }
     if (notify) track.write(value);
-    const displayValue = String(Number(value.toPrecision(8)));
+    const displayValue = track.integer ? String(value) : String(Number(value.toPrecision(8)));
     for (const view of track.views) {
       view.slider.value = value;
       view.display.textContent = displayValue;
@@ -130,7 +165,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
     frame = 0;
     if (suspended) return;
     prune();
-    if (playing.size && (lastFrameTime === null || time - lastFrameTime >= FRAME_INTERVAL_MS - 1)) {
+    if (hasWork() && (lastFrameTime === null || time - lastFrameTime >= FRAME_INTERVAL_MS - 1)) {
       const elapsed = lastFrameTime === null ? 0 : Math.min(time - lastFrameTime, 150) / 1000;
       lastFrameTime = time;
       for (const track of playing) {
@@ -142,18 +177,22 @@ export function createEquationParameterControls(template, list, repaint, { playA
         setValue(track, animationValue(track, track.step));
         repaintPending = true;
       }
+      if (frameDriver?.tick(elapsed)) {
+        repaintPending = true;
+        updateViewPlaybackButton();
+      }
     }
     if (repaintPending) {
       repaintPending = false;
       repaint();
     }
-    if (playing.size) scheduleFrame();
+    if (hasWork()) scheduleFrame();
     else lastFrameTime = null;
   }
 
   function play(track, active) {
     if (active) {
-      if (!playing.size) lastFrameTime = null;
+      if (!hasWork()) lastFrameTime = null;
       if (track.step === null) {
         track.step = 0;
         track.accumulated = 0;
@@ -175,6 +214,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
     for (const view of track.views) {
       view.slider.min = track.min;
       view.slider.max = track.max;
+      view.slider.step = track.integer ? '1' : 'any';
       for (const bound of ['min', 'max']) view.bounds[bound].textContent = track[bound];
     }
   }
@@ -239,7 +279,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
     }
     editExactValue(view.display, {
       read: () => track.value, write: scrub,
-      constraints: () => ({ min: track.min, max: track.max })
+      constraints: () => ({ min: track.min, max: track.max, step: view.slider.step })
     });
 
     for (const bound of ['min', 'max']) {
@@ -247,7 +287,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
       button.setAttribute('aria-label', `Edit ${bound === 'min' ? 'minimum' : 'maximum'} for ${name}`);
       editExactValue(button, {
         read: () => track[bound],
-        constraints: () => ({ min: track.limitMin }),
+        constraints: () => ({ min: track.limitMin, step: view.slider.step }),
         write(value) {
           if (bound === 'min' ? value >= track.max : value <= track.min) {
             return bound === 'min' ? 'Enter a minimum below the maximum.' : 'Enter a maximum above the minimum.';
@@ -327,8 +367,13 @@ export function createEquationParameterControls(template, list, repaint, { playA
     suspend(value) {
       suspended = value;
       lastFrameTime = null;
-      if (!value && (repaintPending || playing.size)) scheduleFrame();
+      if (!value && (repaintPending || hasWork())) scheduleFrame();
     },
+    drive(driver) {
+      frameDriver = driver;
+      updateViewPlaybackButton();
+    },
+    requestRepaint,
     values,
     resetEquations(equations) {
       for (const track of variables.values()) remove(track);
@@ -407,6 +452,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
       prune();
       return Array.from(tracks, track => ({ ...snapshot(track, false), id: track.id,
         label: track.listTitle.textContent, key: track.setting,
+        integer: track.integer, period: track.period,
         rowIndices: track.rows ? [...track.rows].map(row => Number(row.dataset.equationIndex)) : null }));
     }
   };

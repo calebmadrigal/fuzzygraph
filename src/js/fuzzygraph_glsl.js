@@ -5,9 +5,10 @@ import { create, all } from 'mathjs';
 const math = create(all);
 
 // import { evaluate_cmap } from './js-colormaps.js';
-import { getMatplotlibColormap } from './ga_color.js';
+import { COLOR_TABLE_SIZE, getGraphColormap } from './ga_color.js';
 import { compileEquationToGLSL, COMPLEX_GLSL } from './equation_glsl.js';
-import { combineEquationValues, DEFAULT_COMBINE_MODE, RESIDUAL_LIMIT, smoothEquationField } from './equations.js';
+import { calculateFractalCPU, createFractalFieldRenderer, fractalState, fractalView, parseFractalRow } from './fractal_rows.js';
+import { combineEquationValues, DEFAULT_COMBINE_MODE, equationSmoothingExponent, RESIDUAL_LIMIT } from './equations.js';
 
 export const ZOOM_RATE = 1.5;
 export const MAX_FUZZY = 200;
@@ -22,83 +23,29 @@ export function isJuliaEquation(eqStr) {
   return /^julia(?:\s*\(|\s*$)/i.test(eqStr.trim());
 }
 
-export function parseMandelbrotParams(eqStr, { defaultMax = 1000, defaultThreshold = 100, onParamsParsed } = {}) {
-  const maxMatch = eqStr.match(/max_iterations\s*=\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i);
-  const thresholdMatch = eqStr.match(/threshold\s*=\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i);
-
-  const parsedMax = Number(maxMatch?.[1]);
-  const parsedThreshold = Number(thresholdMatch?.[1]);
-
-  const maxVal = Number.isFinite(parsedMax) ? parsedMax : defaultMax;
-  const thresholdVal = Number.isFinite(parsedThreshold) ? parsedThreshold : defaultThreshold;
-
-  if (typeof onParamsParsed === 'function') {
-    onParamsParsed({ maxVal, thresholdVal });
-  }
-
+export function parseMandelbrotParams(source, options = {}) {
+  const { iterations: maxVal, escapeRadius: thresholdVal } = fractalState(parseFractalRow(source, new Map(), options));
+  options.onParamsParsed?.({ maxVal, thresholdVal });
   return { maxVal, thresholdVal };
 }
 
-export function createMandelbrotFunction(eqStr, options = {}) {
-  const { maxVal, thresholdVal } = parseMandelbrotParams(eqStr, options);
-  const maxIterations = Math.max(1, Math.floor(maxVal));
-
-  return {
-    _source: eqStr,
-    _isPolar: false,
-    _isJsFunction: false,
-    _isMandelbrot: true,
-    maxIterations,
-    threshold: thresholdVal
-  };
+export function createMandelbrotFunction(source, options = {}) {
+  const func = parseFractalRow(source, new Map(), options);
+  const { iterations, escapeRadius } = fractalState(func);
+  return { ...func, maxIterations: iterations, threshold: escapeRadius };
 }
 
-export function parseJuliaParams(
-  eqStr,
-  {
-    defaultMax = 1000,
-    defaultThreshold = 100,
-    defaultCRe = -0.796,
-    defaultCIm = 0.185,
-    onParamsParsed
-  } = {}
-) {
-  const maxMatch = eqStr.match(/max_iterations\s*=\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i);
-  const thresholdMatch = eqStr.match(/threshold\s*=\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i);
-  const cReMatch = eqStr.match(/c_re\s*=\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i);
-  const cImMatch = eqStr.match(/c_im\s*=\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i);
-
-  const parsedMax = Number(maxMatch?.[1]);
-  const parsedThreshold = Number(thresholdMatch?.[1]);
-  const parsedCRe = Number(cReMatch?.[1]);
-  const parsedCIm = Number(cImMatch?.[1]);
-
-  const maxVal = Number.isFinite(parsedMax) ? parsedMax : defaultMax;
-  const thresholdVal = Number.isFinite(parsedThreshold) ? parsedThreshold : defaultThreshold;
-  const cRe = Number.isFinite(parsedCRe) ? parsedCRe : defaultCRe;
-  const cIm = Number.isFinite(parsedCIm) ? parsedCIm : defaultCIm;
-
-  if (typeof onParamsParsed === 'function') {
-    onParamsParsed({ maxVal, thresholdVal, cRe, cIm });
-  }
-
+export function parseJuliaParams(source, options = {}) {
+  const { iterations: maxVal, escapeRadius: thresholdVal, juliaR: cRe, juliaC: cIm } =
+    fractalState(parseFractalRow(source, new Map(), options));
+  options.onParamsParsed?.({ maxVal, thresholdVal, cRe, cIm });
   return { maxVal, thresholdVal, cRe, cIm };
 }
 
-export function createJuliaFunction(eqStr, options = {}) {
-  const { maxVal, thresholdVal, cRe, cIm } = parseJuliaParams(eqStr, options);
-  const maxIterations = Math.max(1, Math.floor(maxVal));
-
-  return {
-    _source: eqStr,
-    _isPolar: false,
-    _isJsFunction: false,
-    _isJulia: true,
-    maxIterations,
-    threshold: thresholdVal,
-    cRe,
-    cIm,
-  };
+export function createJuliaFunction(source, options = {}) {
+  const func = parseFractalRow(source, new Map(), options);
+  const { iterations, escapeRadius, juliaR, juliaC } = fractalState(func);
+  return { ...func, maxIterations: iterations, threshold: escapeRadius, cRe: juliaR, cIm: juliaC };
 }
 
 // // // // // // // Math stuff
@@ -261,118 +208,6 @@ function glslNumber(val) {
   return `${num}`;
 }
 
-function buildMandelbrotShader(maxIterations, threshold, useSmooth) {
-  const maxIterInt = Math.max(1, Math.floor(maxIterations));
-  const bailoutSq = glslNumber(threshold * threshold);
-  const smoothLogic = useSmooth
-    ? `    float mag = sqrt(escapedMagSq);
-    float smooth = float(steps) + 1.0 - log2(log(mag)) / log2(2.0);
-    result = smooth;`
-    : `    result = float(steps);`;
-  return `#version 300 es
-precision highp float;
-in vec2 vUv;
-out vec4 outColor;
-uniform vec2 uResolution;
-uniform vec4 uBounds;
-uniform vec2 uRotation;
-
-void main() {
-  vec2 frag = gl_FragCoord.xy;
-  float x = mix(uBounds.x, uBounds.y, frag.x / uResolution.x);
-  float y = mix(uBounds.z, uBounds.w, (uResolution.y - frag.y) / uResolution.y);
-  float rotatedX = x * uRotation.x - y * uRotation.y;
-  float rotatedY = x * uRotation.y + y * uRotation.x;
-
-  float zx = rotatedX;
-  float zy = rotatedY;
-  float cx = rotatedX;
-  float cy = rotatedY;
-  int steps = 0;
-  float escapedMagSq = 0.0;
-  bool escaped = false;
-
-  for (int i = 0; i < ${maxIterInt}; i++) {
-    float nextZx = (zx * zx) - (zy * zy) + cx;
-    float nextZy = 2.0 * zx * zy + cy;
-    zx = nextZx;
-    zy = nextZy;
-
-    escapedMagSq = (zx * zx) + (zy * zy);
-    if (escapedMagSq > ${bailoutSq}) {
-      escaped = true;
-      break;
-    }
-
-    steps++;
-  }
-
-  float result;
-  if (escaped) {
-${smoothLogic}
-  } else {
-    result = float(${maxIterInt});
-  }
-  outColor = vec4(result, 0.0, 0.0, 1.0);
-}`;
-}
-
-function buildJuliaShader(maxIterations, threshold, cRe, cIm, useSmooth) {
-  const maxIterInt = Math.max(1, Math.floor(maxIterations));
-  const bailoutSq = glslNumber(threshold * threshold);
-  const smoothLogic = useSmooth
-    ? `    float mag = sqrt(escapedMagSq);
-    float smooth = float(steps) + 1.0 - log2(log(mag)) / log2(2.0);
-    result = smooth;`
-    : `    result = float(steps);`;
-  return `#version 300 es
-precision highp float;
-in vec2 vUv;
-out vec4 outColor;
-uniform vec2 uResolution;
-uniform vec4 uBounds;
-uniform vec2 uRotation;
-
-void main() {
-  vec2 frag = gl_FragCoord.xy;
-  float x = mix(uBounds.x, uBounds.y, frag.x / uResolution.x);
-  float y = mix(uBounds.z, uBounds.w, (uResolution.y - frag.y) / uResolution.y);
-  float rotatedX = x * uRotation.x - y * uRotation.y;
-  float rotatedY = x * uRotation.y + y * uRotation.x;
-
-  float zx = rotatedX;
-  float zy = rotatedY;
-  float cx = ${glslNumber(cRe)};
-  float cy = ${glslNumber(cIm)};
-  int steps = 0;
-  float escapedMagSq = 0.0;
-  bool escaped = false;
-
-  for (int i = 0; i < ${maxIterInt}; i++) {
-    float nextZx = (zx * zx) - (zy * zy) + cx;
-    float nextZy = 2.0 * zx * zy + cy;
-    zx = nextZx;
-    zy = nextZy;
-
-    escapedMagSq = (zx * zx) + (zy * zy);
-    if (escapedMagSq > ${bailoutSq}) {
-      escaped = true;
-      break;
-    }
-
-    steps++;
-  }
-
-  float result;
-  if (escaped) {
-${smoothLogic}
-  } else {
-    result = float(${maxIterInt});
-  }
-  outColor = vec4(result, 0.0, 0.0, 1.0);
-}`;
-}
-
 function parameterUniformName(equationIndex, parameterIndex) {
   return `uEquationParameter${equationIndex}_${parameterIndex}`;
 }
@@ -396,6 +231,14 @@ ${compiled.statements}
 }`;
 }
 
+function residualSmoothingGLSL(smoothing, raw, residual) {
+  if (!smoothing) return '';
+  const exponent = glslNumber(equationSmoothingExponent(smoothing));
+  return `if (!isnan(${raw}) && !isinf(${raw})) {
+    ${residual} = min(pow(${residual}, ${exponent}), ${glslNumber(RESIDUAL_LIMIT)});
+  }`;
+}
+
 function buildEvalShader(equations, mode) {
   const functions = equations.map(({ func }, index) => buildResidualFunction(func, index));
   const limit = glslNumber(RESIDUAL_LIMIT);
@@ -411,24 +254,15 @@ function buildEvalShader(equations, mode) {
     const terms = equations.map(({ weight, rotation = 0, smoothing = 0 }, index) => {
       const cosine = glslNumber(Math.cos(rotation)), sine = glslNumber(-Math.sin(rotation));
       const rowRotation = `vec2(${cosine}, ${sine})`;
-      const sample = position => `sampleEquation${index}(${position})`;
       functions.push(`
 float sampleEquation${index}(vec2 point) {
   vec2 p = rotatePoint(point, ${rowRotation});
   return equation${index}(p.x, p.y);
 }`);
-      const neighbors = ['vec2(-1.0, 0.0)', 'vec2(1.0, 0.0)', 'vec2(0.0, -1.0)', 'vec2(0.0, 1.0)'];
-      const smoothingCode = smoothing > 0 ? `
-        if (!isnan(rawResidual) && !isinf(rawResidual)) {
-          vec4 neighbors = vec4(${neighbors.map(offset =>
-            `validNeighbor(${sample(`neighborPoint(frag + ${offset})`)}, residual)`).join(', ')});
-          // Same five-tap blend as smoothEquationField on the CPU.
-          residual = mix(residual, 0.5 * residual + dot(neighbors, vec4(0.125)), ${glslNumber(smoothing / 100)});
-        }` : '';
       return `{
-        float rawResidual = ${sample('point')};
+        float rawResidual = sampleEquation${index}(point);
         float residual = isnan(rawResidual) ? ${limit} : min(rawResidual, ${limit});
-        ${smoothingCode}
+        ${residualSmoothingGLSL(smoothing, 'rawResidual', 'residual')}
         float weight = ${glslNumber(weight)};
         ${combine}
       }`;
@@ -455,46 +289,12 @@ vec2 graphPoint(vec2 frag) {
   float rawY = mix(uBounds.z, uBounds.w, (uResolution.y - frag.y) / uResolution.y);
   return rotatePoint(vec2(rawX, rawY), uRotation);
 }
-vec2 neighborPoint(vec2 frag) {
-  return graphPoint(clamp(frag, vec2(0.5), uResolution - vec2(0.5)));
-}
-float validNeighbor(float value, float center) {
-  return isnan(value) || isinf(value) ? center : min(value, ${limit});
-}
 ${functions.join('\n')}
 void main() {
-  vec2 frag = gl_FragCoord.xy;
-  vec2 point = graphPoint(frag);
+  vec2 point = graphPoint(gl_FragCoord.xy);
   ${combination}
   outColor = vec4(val, 0.0, 0.0, 1.0);
 }`;
-}
-
-function getMandelbrotProgram(gl, func, useSmoothColoring) {
-  glState.mandelbrotPrograms = glState.mandelbrotPrograms || {};
-  const key = `${func.maxIterations}|${func.threshold}|${useSmoothColoring ? 'smooth' : 'flat'}`;
-  const cached = glState.mandelbrotPrograms[key];
-  if (cached) {
-    return cached;
-  }
-  const fragSrc = buildMandelbrotShader(func.maxIterations, func.threshold, useSmoothColoring);
-  const program = createProgram(gl, VERT_SRC, fragSrc);
-  glState.mandelbrotPrograms[key] = program;
-  return program;
-}
-
-function getJuliaProgram(gl, func, useSmoothColoring) {
-  glState.juliaPrograms = glState.juliaPrograms || {};
-  const key = `${func.maxIterations}|${func.threshold}|${func.cRe}|${func.cIm}|${useSmoothColoring ? 'smooth' : 'flat'}`;
-  const cached = glState.juliaPrograms[key];
-  if (cached) {
-    return cached;
-  }
-
-  const fragSrc = buildJuliaShader(func.maxIterations, func.threshold, func.cRe, func.cIm, useSmoothColoring);
-  const program = createProgram(gl, VERT_SRC, fragSrc);
-  glState.juliaPrograms[key] = program;
-  return program;
 }
 
 function ensureValueResources(gl, width, height) {
@@ -527,196 +327,236 @@ function ensureValueResources(gl, width, height) {
 function getEvalProgram(gl, equations, mode) {
   const key = JSON.stringify([mode, equations.map(({ func, weight, rotation, smoothing }) =>
     [func._source, func._isPolar, func._parameterNames, weight, rotation, smoothing])]);
-  if (glState.evalProgram?._equationsKey === key) return glState.evalProgram;
+  const programs = glState.evalPrograms;
+  const cached = programs.get(key);
+  if (cached) {
+    programs.delete(key);
+    programs.set(key, cached);
+    return cached;
+  }
   const program = createProgram(gl, VERT_SRC, buildEvalShader(equations, mode));
-  if (glState.evalProgram) gl.deleteProgram(glState.evalProgram);
-  program._equationsKey = key;
   program._parameterLocations = equations.map(({ func }, index) =>
     (func._parameterNames ?? []).map((_, position) =>
       gl.getUniformLocation(program, parameterUniformName(index, position))));
-  glState.evalProgram = program;
+  if (programs.size >= 32) {
+    const oldest = programs.keys().next().value;
+    gl.deleteProgram(programs.get(oldest));
+    programs.delete(oldest);
+  }
+  programs.set(key, program);
   return program;
 }
 
-function evaluateMandelbrotToTexture(func, windowBounds, canvasWidth, canvasHeight, cosTheta = 1, sinTheta = 0, useSmoothColoring = false) {
-  ensureGL(canvasWidth, canvasHeight);
-  const gl = glState.gl;
-  ensureValueResources(gl, canvasWidth, canvasHeight);
-  const program = getMandelbrotProgram(gl, func, useSmoothColoring);
-
-  gl.useProgram(program);
-  gl.bindVertexArray(glState.vao);
-  gl.viewport(0, 0, canvasWidth, canvasHeight);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, glState.valueFbo);
-
-  gl.uniform2f(gl.getUniformLocation(program, 'uResolution'), canvasWidth, canvasHeight);
-  gl.uniform4f(gl.getUniformLocation(program, 'uBounds'), windowBounds['xMin'], windowBounds['xMax'], windowBounds['yMin'], windowBounds['yMax']);
-  gl.uniform2f(gl.getUniformLocation(program, 'uRotation'), cosTheta, sinTheta);
-
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-  const values = new Float32Array(canvasWidth * canvasHeight);
-  gl.readPixels(0, 0, canvasWidth, canvasHeight, gl.RED, gl.FLOAT, values);
-  let minValue = Infinity;
-  let maxValue = -Infinity;
-  for (let i = 0; i < values.length; i++) {
-    const v = values[i];
-    if (v < minValue) minValue = v;
-    if (v > maxValue) maxValue = v;
+function readValues(gl, width, height) {
+  const pixelValues = new Float32Array(width * height);
+  gl.readPixels(0, 0, width, height, gl.RED, gl.FLOAT, pixelValues);
+  let min = Infinity, max = -Infinity;
+  for (const value of pixelValues) {
+    if (value < min) min = value;
+    if (value > max) max = value;
   }
-
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-  return { pixelValues: values, min: minValue, max: maxValue, fromGPU: true };
+  return { pixelValues, min, max, fromGPU: true };
 }
 
-function evaluateJuliaToTexture(func, windowBounds, canvasWidth, canvasHeight, cosTheta = 1, sinTheta = 0, useSmoothColoring = false) {
-  ensureGL(canvasWidth, canvasHeight);
+function evaluateResidualsToTexture(equations, mode, windowBounds, width, height, cosTheta, sinTheta) {
+  ensureGL(width, height);
   const gl = glState.gl;
-  ensureValueResources(gl, canvasWidth, canvasHeight);
-  const program = getJuliaProgram(gl, func, useSmoothColoring);
-
-  gl.useProgram(program);
-  gl.bindVertexArray(glState.vao);
-  gl.viewport(0, 0, canvasWidth, canvasHeight);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, glState.valueFbo);
-
-  gl.uniform2f(gl.getUniformLocation(program, 'uResolution'), canvasWidth, canvasHeight);
-  gl.uniform4f(gl.getUniformLocation(program, 'uBounds'), windowBounds['xMin'], windowBounds['xMax'], windowBounds['yMin'], windowBounds['yMax']);
-  gl.uniform2f(gl.getUniformLocation(program, 'uRotation'), cosTheta, sinTheta);
-
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-  const values = new Float32Array(canvasWidth * canvasHeight);
-  gl.readPixels(0, 0, canvasWidth, canvasHeight, gl.RED, gl.FLOAT, values);
-  let minValue = Infinity;
-  let maxValue = -Infinity;
-  for (let i = 0; i < values.length; i++) {
-    const v = values[i];
-    if (v < minValue) minValue = v;
-    if (v > maxValue) maxValue = v;
-  }
-
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-  return { pixelValues: values, min: minValue, max: maxValue, fromGPU: true };
+  drawResiduals(equations, mode, windowBounds, width, height, cosTheta, sinTheta, glState.valueFbo);
+  return readValues(gl, width, height);
 }
 
-function evaluateEquationToTexture(func, windowBounds, canvasWidth, canvasHeight, cosTheta = 1, sinTheta = 0, useSmoothColoring = false) {
-  if (func && func._isMandelbrot) {
-    return evaluateMandelbrotToTexture(func, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta, useSmoothColoring);
-  }
-  if (func && func._isJulia) {
-    return evaluateJuliaToTexture(func, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta, useSmoothColoring);
-  }
-  if (!canEvaluateEquationOnGPU(func)) {
-    throw new Error('Equation source unavailable for GPU evaluation.');
-  }
-  return evaluateResidualsToTexture([{ func }], null, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta);
-}
-
-function evaluateResidualsToTexture(equations, mode, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta) {
-  ensureGL(canvasWidth, canvasHeight);
+function drawResiduals(equations, mode, windowBounds, width, height, cosTheta, sinTheta, framebuffer) {
   const gl = glState.gl;
-  ensureValueResources(gl, canvasWidth, canvasHeight);
   const program = getEvalProgram(gl, equations, mode);
-
   gl.useProgram(program);
   gl.bindVertexArray(glState.vao);
-  gl.viewport(0, 0, canvasWidth, canvasHeight);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, glState.valueFbo);
+  gl.viewport(0, 0, width, height);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
 
-  gl.uniform2f(gl.getUniformLocation(program, 'uResolution'), canvasWidth, canvasHeight);
-  gl.uniform4f(gl.getUniformLocation(program, 'uBounds'), windowBounds['xMin'], windowBounds['xMax'], windowBounds['yMin'], windowBounds['yMax']);
+  gl.uniform2f(gl.getUniformLocation(program, 'uResolution'), width, height);
+  gl.uniform4f(gl.getUniformLocation(program, 'uBounds'), windowBounds.xMin, windowBounds.xMax, windowBounds.yMin, windowBounds.yMax);
   gl.uniform2f(gl.getUniformLocation(program, 'uRotation'), cosTheta, sinTheta);
-
   for (const [index, { func }] of equations.entries()) {
     program._parameterLocations[index].forEach((location, position) => {
-      const value = func._parameterValues.get(func._parameterNames[position]) ?? 1;
-      gl.uniform1f(location, value);
+      gl.uniform1f(location, func._parameterValues.get(func._parameterNames[position]) ?? 1);
     });
   }
-
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
 
-  const values = new Float32Array(canvasWidth * canvasHeight);
-  gl.readPixels(0, 0, canvasWidth, canvasHeight, gl.RED, gl.FLOAT, values);
-  let minValue = Infinity;
-  let maxValue = -Infinity;
-  for (let i = 0; i < values.length; i++) {
-    const v = values[i];
-    if (v < minValue) minValue = v;
-    if (v > maxValue) maxValue = v;
+function boundsCamera(bounds) {
+  return { x: (bounds.xMin + bounds.xMax) / 2, y: (bounds.yMin + bounds.yMax) / 2,
+    height: bounds.yMax - bounds.yMin };
+}
+
+function fractalGPU(func, view, width, height, framebuffer) {
+  glState.fractalRenderer ??= createFractalFieldRenderer(glState.gl, createProgram, VERT_SRC, glState.vao);
+  return glState.fractalRenderer(func, view, width, height, framebuffer);
+}
+
+function floatTarget(width, height, target) {
+  const gl = glState.gl;
+  target ??= { texture: gl.createTexture(), framebuffer: gl.createFramebuffer() };
+  if (target.width === width && target.height === height) return target;
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, target.texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, width, height, 0, gl.RED, gl.FLOAT, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target.texture, 0);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('Fractal field texture unavailable.');
+  target.width = width;
+  target.height = height;
+  return target;
+}
+
+// Once a fractal is present, combine each equation's field on the GPU. The final
+// palette pass can use the resulting texture without a full-resolution readback.
+function composeFields(equations, mode, fields, width, height) {
+  const gl = glState.gl;
+  const key = JSON.stringify([mode, equations.map(({ weight, smoothing }) => [weight, smoothing])]);
+  let program = glState.composeProgram;
+  if (program?._key !== key) {
+    const limit = glslNumber(RESIDUAL_LIMIT);
+    const operation = {
+      multiply: 'if (v == 0.0) { outColor = vec4(0.0); return; } result += weight * log(v);',
+      overlay: 'result = min(result, weight * v);',
+      intersection: 'result = max(result, weight * v);',
+      addition: 'result += weight * v;'
+    }[mode];
+    const declarations = equations.map((_, index) => `uniform highp sampler2D field${index};`).join('\n');
+    const terms = equations.map(({ weight, smoothing = 0 }, index) => `{
+      float raw = texelFetch(field${index}, p, 0).r;
+      float v = bounded(raw);
+      ${residualSmoothingGLSL(smoothing, 'raw', 'v')}
+      float weight = ${glslNumber(weight)};
+      ${operation}
+    }`).join('\n');
+    const source = `#version 300 es
+precision highp float;
+out vec4 outColor;
+${declarations}
+float bounded(float v) { return isnan(v) ? ${limit} : min(abs(v), ${limit}); }
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  float result = ${mode === 'overlay' ? limit : '0.0'};
+  ${terms}
+  outColor = vec4(${mode === 'multiply' ? `exp(min(result, log(${limit})))` : `min(result, ${limit})`}, 0.0, 0.0, 1.0);
+}`;
+    program = createProgram(gl, VERT_SRC, source);
+    if (glState.composeProgram) gl.deleteProgram(glState.composeProgram);
+    program._key = key;
+    glState.composeProgram = program;
   }
-
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-  return { pixelValues: values, min: minValue, max: maxValue, fromGPU: true };
+  gl.bindFramebuffer(gl.FRAMEBUFFER, glState.valueFbo);
+  gl.viewport(0, 0, width, height);
+  gl.useProgram(program);
+  gl.bindVertexArray(glState.vao);
+  for (const [index, field] of fields.entries()) {
+    gl.activeTexture(gl.TEXTURE0 + index);
+    gl.bindTexture(gl.TEXTURE_2D, field.texture);
+    gl.uniform1i(gl.getUniformLocation(program, `field${index}`), index);
+  }
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.activeTexture(gl.TEXTURE0);
 }
 
-function buildMandelbrotCpuEvaluator(func) {
-  const maxIterations = Math.max(1, Math.floor(func.maxIterations || 0));
-  const thresholdVal = func.threshold;
-  return (x, y) => {
-    let zx = x;
-    let zy = y;
-    const cx = x;
-    const cy = y;
-    let stepsTaken = 0;
+function sampleFieldRange(backend) {
+  const gl = glState.gl;
+  const size = 64;
+  glState.rangeTarget = floatTarget(size, size, glState.rangeTarget);
+  glState.rangeProgram ??= createProgram(gl, VERT_SRC, `#version 300 es
+precision highp float;
+uniform highp sampler2D source;
+out vec4 color;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy / ${size}.0 * vec2(textureSize(source, 0)));
+  color = vec4(texelFetch(source, p, 0).r, 0.0, 0.0, 1.0);
+}`);
+  const program = glState.rangeProgram;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, glState.rangeTarget.framebuffer);
+  gl.viewport(0, 0, size, size);
+  gl.useProgram(program);
+  gl.bindVertexArray(glState.vao);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, glState.valuesTex);
+  gl.uniform1i(gl.getUniformLocation(program, 'source'), 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  const { min, max } = readValues(gl, size, size);
+  const generation = glState.displayGeneration;
+  const sample = new Float32Array(1);
+  return { min, max, fromGPU: true, backend, pixelValues: [], sample(x, y) {
+    if (generation !== glState.displayGeneration) return undefined;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, glState.valueFbo);
+    gl.readPixels(x, y, 1, 1, gl.RED, gl.FLOAT, sample);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return sample[0];
+  } };
+}
 
-    for (; stepsTaken < maxIterations; stepsTaken++) {
-      const prevZx = zx;
-      const prevZy = zy;
-      const nextZx = prevZx * prevZx - prevZy * prevZy + cx;
-      const nextZy = 2 * prevZx * prevZy + cy;
-      zx = nextZx;
-      zy = nextZy;
+function evaluateFractalLayers(equations, mode, bounds, width, height, rotation, zoom, camera, fast) {
+  ensureGL(width, height);
+  const gl = glState.gl;
+  const combined = equations.length > 1 || equations[0].weight !== 1 || Boolean(equations[0].smoothing);
+  if (combined && equations.length > gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)) return null;
+  const fields = [];
+  const backends = new Set();
+  glState.fractalLayers ??= [];
+  const layerCount = combined ? equations.length : 0;
+  while (glState.fractalLayers.length > layerCount) {
+    const old = glState.fractalLayers.pop();
+    gl.deleteFramebuffer(old.framebuffer);
+    gl.deleteTexture(old.texture);
+  }
+  for (const [index, row] of equations.entries()) {
+    const { func } = row;
+    const angle = rotation + (row.rotation ?? 0);
+    let framebuffer = glState.valueFbo;
+    if (combined) {
+      const field = floatTarget(width, height, glState.fractalLayers[index]);
+      glState.fractalLayers[index] = field;
+      fields.push(field);
+      framebuffer = field.framebuffer;
+    }
+    if (func._isFractal) {
+      const view = fractalView(fractalState(func, zoom), camera, angle, width, height);
+      const backend = fractalGPU(func, view, width, height, framebuffer);
+      if (!backend) return null;
+      backends.add(backend);
+    } else {
+      if (!canEvaluateEquationOnGPU(func)) return null;
+      drawResiduals([{ func }], null, bounds, width, height, Math.cos(angle), -Math.sin(angle), framebuffer);
+    }
+  }
+  if (combined) composeFields(equations, mode, fields, width, height);
+  const backend = [...backends].join(' + ');
+  return fast ? sampleFieldRange(backend) : { ...readValues(gl, width, height), backend };
+}
 
-      if (Math.hypot(zx, zy) > thresholdVal) {
-        break;
+export function calculateFuncForWindow(func, windowBounds, canvasWidth, canvasHeight, rotationRadians = 0, zoomLevel = 1, camera = boundsCamera(windowBounds)) {
+  if (func._isFractal) {
+    const view = fractalView(fractalState(func, zoomLevel), camera, rotationRadians, canvasWidth, canvasHeight);
+    if (typeof document !== 'undefined') {
+      try {
+        ensureGL(canvasWidth, canvasHeight);
+        const backend = fractalGPU(func, view, canvasWidth, canvasHeight, glState.valueFbo);
+        if (backend) return { ...readValues(glState.gl, canvasWidth, canvasHeight), backend };
+      } catch (error) {
+        console.warn('Using the CPU fractal renderer:', error);
       }
     }
-
-    return stepsTaken === maxIterations ? maxIterations - 1 : stepsTaken;
-  };
-}
-
-function buildJuliaCpuEvaluator(func) {
-  const maxIterations = Math.max(1, Math.floor(func.maxIterations || 0));
-  const thresholdVal = func.threshold;
-  const cx = func.cRe;
-  const cy = func.cIm;
-  return (x, y) => {
-    let zx = x;
-    let zy = y;
-    let stepsTaken = 0;
-
-    for (; stepsTaken < maxIterations; stepsTaken++) {
-      const prevZx = zx;
-      const prevZy = zy;
-      const nextZx = prevZx * prevZx - prevZy * prevZy + cx;
-      const nextZy = 2 * prevZx * prevZy + cy;
-      zx = nextZx;
-      zy = nextZy;
-
-      if (Math.hypot(zx, zy) > thresholdVal) {
-        break;
-      }
-    }
-
-    return stepsTaken === maxIterations ? maxIterations - 1 : stepsTaken;
-  };
-}
-
-export function calculateFuncForWindow(func, windowBounds, canvasWidth, canvasHeight, rotationRadians = 0, zoomLevel = 1) {
+    return calculateFractalCPU(view, canvasWidth, canvasHeight);
+  }
   const hasRotation = Number.isFinite(rotationRadians) && rotationRadians !== 0;
   const cosTheta = hasRotation ? Math.cos(rotationRadians) : 1;
   const sinTheta = hasRotation ? -Math.sin(rotationRadians) : 0;
-  const useSmoothColoring = Number.isFinite(zoomLevel) && zoomLevel > 5000;
 
   if (typeof document !== 'undefined') {
     try {
-      return evaluateEquationToTexture(func, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta, useSmoothColoring);
+      if (!canEvaluateEquationOnGPU(func)) throw new Error('Equation source unavailable for GPU evaluation.');
+      return evaluateResidualsToTexture([{ func }], null, windowBounds, canvasWidth, canvasHeight, cosTheta, sinTheta);
     } catch (error) {
       console.warn('Falling back to CPU evaluation:', error);
     }
@@ -726,12 +566,7 @@ export function calculateFuncForWindow(func, windowBounds, canvasWidth, canvasHe
   var pixelToYMapper = makeLinearMapper([canvasHeight, 0], [windowBounds['yMin'], windowBounds['yMax']], false);
   let minValue = Infinity;
   let maxValue = -Infinity;
-  var pixelValues = new Float32Array(canvasWidth * canvasHeight);
-  const fallbackFunc = func && func._isMandelbrot
-    ? buildMandelbrotCpuEvaluator(func)
-    : func && func._isJulia
-      ? buildJuliaCpuEvaluator(func)
-      : func;
+  const pixelValues = new Float32Array(canvasWidth * canvasHeight);
 
   for (let pixelY = 0; pixelY < canvasHeight; pixelY++) {
     const y = pixelToYMapper(pixelY + 0.5);
@@ -739,7 +574,7 @@ export function calculateFuncForWindow(func, windowBounds, canvasWidth, canvasHe
       const x = pixelToXMapper(pixelX + 0.5);
       const rotatedX = hasRotation ? (x * cosTheta - y * sinTheta) : x;
       const rotatedY = hasRotation ? (x * sinTheta + y * cosTheta) : y;
-      const value = Math.abs(fallbackFunc(rotatedX, rotatedY));
+      const value = Math.abs(func(rotatedX, rotatedY));
       pixelValues[pixelY * canvasWidth + pixelX] = value;
       if (Number.isFinite(value)) {
         if (value > maxValue) maxValue = value;
@@ -756,13 +591,25 @@ function canEvaluateEquationOnGPU(func) {
     (func._parameterNames ?? []).every(name => Number.isFinite(Math.fround(func._parameterValues.get(name) ?? 1)));
 }
 
-export function calculateEquationsForWindow(equations, mode, bounds, width, height, rotation = 0, zoom = 1) {
+export function calculateEquationsForWindow(equations, mode, bounds, width, height, rotation = 0, zoom = 1,
+    camera = boundsCamera(bounds), fastFractals = false) {
   mode ??= DEFAULT_COMBINE_MODE;
   equations = equations.filter(row => row.weight !== 0);
   if (!equations.length) return { pixelValues: [], min: 0, max: 0, fromGPU: false };
+  const hasFractal = equations.some(({ func }) => func._isFractal);
+  if (hasFractal && typeof document !== 'undefined') {
+    try {
+      const layers = evaluateFractalLayers(equations, mode, bounds, width, height, rotation, zoom, camera, fastFractals);
+      if (layers) return layers;
+    } catch (error) {
+      console.warn('Combining separately rendered fractal fields:', error);
+    } finally {
+      glState.gl?.bindFramebuffer(glState.gl.FRAMEBUFFER, null);
+    }
+  }
   if (equations.length === 1 && equations[0].weight === 1 && !equations[0].smoothing) {
     const [row] = equations;
-    return calculateFuncForWindow(row.func, bounds, width, height, rotation + (row.rotation ?? 0), zoom);
+    return calculateFuncForWindow(row.func, bounds, width, height, rotation + (row.rotation ?? 0), zoom, camera);
   }
 
   // Ordinary equations share a fragment shader and require only one readback.
@@ -776,22 +623,25 @@ export function calculateEquationsForWindow(equations, mode, bounds, width, heig
   }
 
   // Fractal presets and CPU-only equations keep their existing evaluation paths.
+  const backends = new Set();
   const fields = equations.map(row => {
-    const { pixelValues } = calculateFuncForWindow(row.func, bounds, width, height, rotation + (row.rotation ?? 0), zoom);
-    return smoothEquationField(pixelValues, width, height, row.smoothing);
+    const { pixelValues, backend } = calculateFuncForWindow(row.func, bounds, width, height, rotation + (row.rotation ?? 0), zoom, camera);
+    if (backend) backends.add(backend);
+    return pixelValues;
   });
   const weights = equations.map(row => row.weight);
+  const exponents = equations.map(row => equationSmoothingExponent(row.smoothing));
   const values = new Array(equations.length);
   const pixelValues = new Float32Array(width * height);
   let min = Infinity, max = -Infinity;
   for (let pixel = 0; pixel < pixelValues.length; pixel++) {
     for (let row = 0; row < fields.length; row++) values[row] = fields[row][pixel];
-    const value = combineEquationValues(values, weights, mode);
+    const value = combineEquationValues(values, weights, mode, exponents);
     pixelValues[pixel] = value;
     if (value < min) min = value;
     if (value > max) max = value;
   }
-  return { pixelValues, min, max, fromGPU: false };
+  return { pixelValues, min, max, fromGPU: false, backend: [...backends].join(' + ') };
 }
 
 // Display Graph
@@ -818,6 +668,7 @@ export function drawAxes(canvas, xCenter, yCenter, xMin, xMax, yMin, yMax, optio
   const spanY = Math.max(1e-12, yMax - yMin);
 
   const scale = Math.min(W / spanX, H / spanY);
+  if (!Number.isFinite(scale) || Math.max(Math.abs(xCenter), Math.abs(yCenter)) * Number.EPSILON > 1 / scale) return;
 
   const showSpanX = W / scale;
   const showSpanY = H / scale;
@@ -938,23 +789,19 @@ function applyFuzzyTransfer(value, rawMin, rawMax, fuzzyValue, alpha = 1.0) {
 }
 
 function createColormapLUT(colormapName, reverseColor, invertColor, colorStart = 0, colorCycles = 1, hueShiftDegrees = 0, saturationPercent = 0, luminosityPercent = 0) {
-  const lut = new Uint8Array(256 * 4);
-  const mapper = getMatplotlibColormap(
-    0,
-    1,
+  const lut = new Uint8Array(COLOR_TABLE_SIZE * 4);
+  const mapper = getGraphColormap(
     colormapName,
     reverseColor,
     invertColor,
     colorCycles,
     colorStart,
-    1,
     hueShiftDegrees,
     saturationPercent,
     luminosityPercent,
   );
-  for (let i = 0; i < 256; i++) {
-    const normalizedValue = i / 255;
-    // const color = evaluate_cmap(normalizedValue, colormapName, invertColor, colorStart, colorCycles);
+  for (let i = 0; i < COLOR_TABLE_SIZE; i++) {
+    const normalizedValue = i / (COLOR_TABLE_SIZE - 1);
     const color = mapper(normalizedValue);
     const offset = i * 4;
     lut[offset] = color[0];
@@ -1051,9 +898,8 @@ void main() {
 const glState = {
   gl: null,
   program: null,
-  evalProgram: null,
-  mandelbrotPrograms: null,
-  juliaPrograms: null,
+  evalPrograms: new Map(),
+  displayGeneration: 0,
   vao: null,
   valuesTex: null,
   valueFbo: null,
@@ -1144,7 +990,7 @@ function uploadColormapTexture(colormapName, reverseColor, invertColor, colorSta
   );
   gl.bindTexture(gl.TEXTURE_2D, glState.colormapTex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, lut);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, COLOR_TABLE_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, lut);
 }
 
 function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMax, fuzzyValue, colormapName, reverseColor, invertColor, colorStart, colorCycles, hueShiftDegrees, saturationPercent, luminosityPercent) {
@@ -1167,6 +1013,7 @@ function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMa
   );
 
   gl.useProgram(glState.program);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.bindVertexArray(glState.vao);
 
   gl.activeTexture(gl.TEXTURE0);
@@ -1195,6 +1042,7 @@ function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMa
 }
 
 export function displayGraph(graphParams, canvasElem) {
+  glState.displayGeneration++;
   ensureCanvasSize(canvasElem);
   const canvasWidth = canvasElem.width;
   const canvasHeight = canvasElem.height;
@@ -1206,6 +1054,7 @@ export function displayGraph(graphParams, canvasElem) {
 
   const equations = graphParams.equationFunctions;
   if (equations?.length === 0) {
+    delete canvasElem.dataset.fractalBackend;
     const context = canvasElem.getContext('2d');
     context.clearRect(0, 0, canvasWidth, canvasHeight);
     if (graphParams.showAxes) {
@@ -1214,11 +1063,14 @@ export function displayGraph(graphParams, canvasElem) {
     }
     return { pixelValues: [], min: 0, max: 0, fromGPU: false };
   }
+  const camera = { x: graphParams.xCenter, y: graphParams.yCenter, height: graphParams.yHeight };
   const pixelValues = equations
     ? calculateEquationsForWindow(equations, graphParams.combineMode, windowBounds, canvasWidth, canvasHeight,
-      graphParams.rotationRadians, graphParams.zoom)
+      graphParams.rotationRadians, graphParams.zoom, camera, true)
     : calculateFuncForWindow(graphParams.equationFunction, windowBounds, canvasWidth, canvasHeight,
-      graphParams.rotationRadians, graphParams.zoom);
+      graphParams.rotationRadians, graphParams.zoom, camera);
+  if (pixelValues.backend) canvasElem.dataset.fractalBackend = pixelValues.backend;
+  else delete canvasElem.dataset.fractalBackend;
 
   var minVal = pixelValues['min'];
   var maxVal = pixelValues['max'];
