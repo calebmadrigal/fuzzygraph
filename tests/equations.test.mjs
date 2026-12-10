@@ -8,8 +8,61 @@ import { fractalCall, fractalState, fractalView, parseFractalRow } from '../src/
 import { flightState, newFlight, nextFlightCamera, normalizeFlight, recordFlightFrame } from '../src/js/zoom_flight.js';
 import { calculateEquationsForWindow, parseEquationString } from '../src/js/fuzzygraph_glsl.js';
 import { COLOR_TABLE_SIZE, getGraphColormap, wrapColorStart } from '../src/js/ga_color.js';
+import { compactShareConfig, GRAPH_DEFAULTS } from '../src/js/share_url.js';
 
 const closeTo = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
+
+test('share settings keep equations, omit defaults and unused fractal options, and shorten explicit overrides', () => {
+    const equations = normalizeEquations(['y=x', 'y=x^2']);
+    const config = { ...GRAPH_DEFAULTS, equations, animations: [], max_iterations: 200, threshold: 5, version: '5' };
+    assert.deepEqual(compactShareConfig(config), { equations: [{ text: 'y=x' }, { text: 'y=x^2' }] });
+    const compact = compactShareConfig({ ...config, minOverride: '0.0000018096930034516845', maxOverride: '3.667048931121826',
+        reverseColor: false, xCenter: 1.234567, yCenter: -0.000009 });
+    assert.deepEqual(compact, { equations: [{ text: 'y=x' }, { text: 'y=x^2' }],
+        minOverride: 0, maxOverride: 3.67, reverseColor: false, xCenter: 1.23 });
+});
+
+test('share settings retain exact fractal camera and Julia inputs while pruning overridden legacy options', () => {
+    const text = 'julia(max_iterations=80, c_re=p)';
+    const p = { name: 'p', min: -0.74999999999998, max: -0.74999999999995, value: -0.74999999999996 };
+    const pose = { xCenter: -0.743643887037151, yCenter: 0.13182590420533, zoom: 800000000.2345678, rotationDegrees: 0.00123456789 };
+    const config = { ...GRAPH_DEFAULTS, ...pose, threshold: 4, max_iterations: 200, juliaCReal: -0.72, juliaCImag: 0.000000000123456789,
+        equations: normalizeEquations([{ text, parameters: [createParameter('p', p)] }]) };
+    const compact = compactShareConfig(config, { fractals: [parseFractalRow(text)] });
+    assert.deepEqual(compact, { ...pose, threshold: 4, juliaCImag: config.juliaCImag, equations: [{ text, parameters: [p] }] });
+    const explicit = 'julia(iterations=80, julia_r=-0.743643887037151, julia_c=0.000000000123456789)';
+    const explicitConfig = compactShareConfig({ ...config, equations: normalizeEquations(explicit) }, { fractals: [parseFractalRow(explicit)] });
+    assert.deepEqual(explicitConfig, { ...pose, equations: [{ text: explicit }] });
+});
+
+test('compact animations restore their values and retain narrow ranges', () => {
+    const p = createParameter('p', { min: 0.1231, max: 0.1232, value: 0.12315 });
+    const q = createParameter('q');
+    const animation = { key: 'colorStart', ...createParameter('Color start', {}, { min: 0, max: 256, value: 0, integer: true }) };
+    const config = { ...GRAPH_DEFAULTS, equations: normalizeEquations([{ text: 'y=p*x+q', parameters: [p, q] }]), animations: [animation] };
+    const compact = compactShareConfig(config, { settingDefinitions: new Map([['colorStart', { min: 0, max: 256 }]]) });
+    assert.deepEqual(compact.animations, [{ key: 'colorStart' }]);
+    assert.deepEqual(compact.equations[0].parameters[1], { name: 'q' });
+    for (const [index, track] of [p, q].entries()) assert.deepEqual(createParameter(track.name, compact.equations[0].parameters[index]), track);
+});
+
+test('share settings preserve which tracks are playing and omit their current values and positions', () => {
+    const a = { ...createParameter('a', { min: -1, max: 1, value: 0.31415, mode: 'ping-pong-sine', steps: 60, speed: 60 }), playing: true, step: 40 };
+    const b = createParameter('b', { value: 2.25 });
+    const color = { ...createParameter('Color start', { min: 0, max: 256, value: 42, mode: 'repeat' }), key: 'colorStart', playing: true, step: 5 };
+    const config = { ...GRAPH_DEFAULTS, colorStart: 42, equations: normalizeEquations([{ text: 'y=a*x+b', parameters: [a, b] }]), animations: [color] };
+    const compact = compactShareConfig(config, { settingDefinitions: new Map([['colorStart', { min: 0, max: 256 }]]) });
+    assert.deepEqual(compact, {
+        equations: [{ text: 'y=a*x+b', parameters: [
+            { name: 'a', min: -1, max: 1, playing: true, mode: 'ping-pong-sine', steps: 60, speed: 60 },
+            { name: 'b', value: 2.25 }
+        ] }],
+        animations: [{ key: 'colorStart', playing: true, mode: 'repeat' }]
+    });
+    const restored = createParameter('a', compact.equations[0].parameters[0]);
+    assert.equal(restored.step, null);
+    assert.equal(animationValue(restored, 0), -1);
+});
 
 test('Color Start advances by one position in a 256-entry palette regardless of the source palette size', () => {
     for (const name of ['viridis', 'twilight', 'Accent']) {

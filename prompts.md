@@ -160,6 +160,22 @@ Add ≈ to the virtual keyboard right to the right of =. Remove the exponent but
 Change the default settings to use the equation "y ≈ a*sin(2x)", where a animates between -1 and 1 using Ping Pong Sine, 60 steps and 60 steps per second. Also make it where the error value display next to the x and y coordinates) changes automatically when the value under it changes (similar to how cymatics.art works).
 
 
+## Prompt 21 (2026-12-10)
+
+There is something that causes the main view area to shift to the right upon page load. I think it's the side bar sliding out. See if you can fix this so this shifting animation doesn't happen when the page loads.
+
+
+## Prompt 22 (2026-12-10)
+
+Reduce share url size by not exporting default values (with the exception of equations), and don't export things like max_iterations or threshold if there is no equation they pertain to. Also, if values are really close to 0 (like for minOverride), just make it 0. Except for settings related to fractals (where zoom, julia_r, julia_c, x, and y can need extreme precision), truncate values in the share url to reduce length. For example, in the example, minOverride=0.0000018096930034516845&maxOverride=3.667048931121826, minOverride should be set to 0 and maxOverride should be set to 3.67. Bump to v5.0.2.
+
+
+## Prompt 23 (2026-12-10)
+
+Make it where animation should be on or off (depending on what is on or off at the time of sharing). If there is a variable being animated for example (like a in the default example), the animation parameters need to be saved rather than the exact value of that variable at the time of saving.
+
+
+
 TODO:
 * Controls on grid/axis settings
 * Reflecting boundaries

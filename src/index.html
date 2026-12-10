@@ -359,7 +359,7 @@
     <!-- <div class="flex flex-col md:flex-row pt-16 bg-gray-300"> -->
     <div id="appLayout" class="fixed inset-x-0 top-16 bottom-0 flex flex-col md:flex-row bg-gray-300">
         <!-- Main Content -->
-        <main id="overCanvasControls" class="flex-1 order-1 md:order-2 transition-all duration-300 relative">
+        <main id="overCanvasControls" class="sidebar-visible flex-1 order-1 md:order-2 transition-all duration-300 relative">
             <div id="viewButtons" class="absolute top-4 right-4 z-10 flex flex-col gap-0.5">
                 <button id="zoomInButton"
                     class="p-1.5 bg-gray-800 bg-opacity-75 hover:bg-opacity-100 text-white rounded-t-lg shadow-lg transition-colors duration-200">
@@ -409,7 +409,7 @@
             </div>
             <!-- Sidebar Show Button (Desktop) -->
             <button id="openControlPanelButton"
-                class="hidden md:!flex items-center justify-center w-6 h-12 bg-gray-800 bg-opacity-50 hover:bg-opacity-75 text-white rounded-r fixed left-0 top-1/2 transform -translate-y-1/2 transition-opacity duration-300">
+                class="hidden md:!flex opacity-0 pointer-events-none items-center justify-center w-6 h-12 bg-gray-800 bg-opacity-50 hover:bg-opacity-75 text-white rounded-r fixed left-0 top-1/2 transform -translate-y-1/2 transition-opacity duration-300">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                 </svg>
@@ -897,7 +897,7 @@
 
     <!-- Mobile Show Button (when panel is hidden) -->
     <button id="mobileShowControlPanelButton"
-        class="md:hidden fixed bottom-0 left-1/2 transform -translate-x-1/2 bg-gray-800 bg-opacity-50 hover:bg-opacity-75 text-white px-4 py-2 rounded-t transition-all duration-300">
+        class="md:hidden opacity-0 pointer-events-none fixed bottom-0 left-1/2 transform -translate-x-1/2 bg-gray-800 bg-opacity-50 hover:bg-opacity-75 text-white px-4 py-2 rounded-t transition-all duration-300">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
         </svg>
@@ -1786,6 +1786,7 @@
         import { COMBINE_MODES, DEFAULT_COMBINE_MODE, createEquation, normalizeEquations } from './js/equations.js';
         import { animationPeriod, animationValue, createEquationParameterControls } from './js/equation_parameters.js';
         import { editExactValue } from './js/exact_slider.js';
+        import { compactShareConfig, GRAPH_DEFAULTS } from './js/share_url.js';
         import { even_video_dimensions, flight_video_plan, record_video, video_filename, video_plan } from './js/video.js';
         import { bindZoomFlight, flightDuration, flightState } from './js/zoom_flight.js';
         import { atom, map } from "nanostores";
@@ -1810,30 +1811,30 @@
         const version = APP_VERSION.split('.')[0];
         document.getElementById('appVersionHeading').textContent = `FuzzyGraph v${APP_VERSION}`;
         const yHeightAtZoom1 = 6;
-        const defaultMaxOverride = '';
+        const defaultMaxOverride = GRAPH_DEFAULTS.maxOverride;
 
         const equations = atom([{
             ...createEquation('y ≈ a*sin(2x)'),
             parameters: [{ name: 'a', min: -1, max: 1, value: -1, mode: 'ping-pong-sine', steps: 60, speed: 60, playing: true, step: 0 }]
         }]);
-        const combineMode = atom(DEFAULT_COMBINE_MODE);
-        const max_iterations = atom(1000);
-        const threshold = atom(100);
-        const fuzzyLevel = atom(30);
-        const showAxes = atom(true);
-        const colorMap = atom('plasma');
-        const reverseColor = atom(true);
-        const invertColor = atom(false);
-        const colorStart = atom(0);
-        const colorCycles = atom(1);
-        const hueShiftDegrees = atom(0);
-        const saturationPercent = atom(0);
-        const luminosityPercent = atom(0);
-        const rotationDegrees = atom(0);
-        const xCenter = atom(0);
-        const yCenter = atom(0);
+        const combineMode = atom(GRAPH_DEFAULTS.combineMode);
+        const max_iterations = atom(GRAPH_DEFAULTS.max_iterations);
+        const threshold = atom(GRAPH_DEFAULTS.threshold);
+        const fuzzyLevel = atom(GRAPH_DEFAULTS.fuzzyLevel);
+        const showAxes = atom(GRAPH_DEFAULTS.showAxes);
+        const colorMap = atom(GRAPH_DEFAULTS.colorMap);
+        const reverseColor = atom(GRAPH_DEFAULTS.reverseColor);
+        const invertColor = atom(GRAPH_DEFAULTS.invertColor);
+        const colorStart = atom(GRAPH_DEFAULTS.colorStart);
+        const colorCycles = atom(GRAPH_DEFAULTS.colorCycles);
+        const hueShiftDegrees = atom(GRAPH_DEFAULTS.hueShiftDegrees);
+        const saturationPercent = atom(GRAPH_DEFAULTS.saturationPercent);
+        const luminosityPercent = atom(GRAPH_DEFAULTS.luminosityPercent);
+        const rotationDegrees = atom(GRAPH_DEFAULTS.rotationDegrees);
+        const xCenter = atom(GRAPH_DEFAULTS.xCenter);
+        const yCenter = atom(GRAPH_DEFAULTS.yCenter);
 
-        const zoom = atom(1);  // Corresponds to a yHeight of 6
+        const zoom = atom(GRAPH_DEFAULTS.zoom);  // Corresponds to a yHeight of 6
         let lastRotationRadians = 0;
 
         const getYHeightFromZoom = (zoomVal) => {
@@ -1869,10 +1870,10 @@
         };
 
         // Advanced stuff
-        const advancedMode = atom(false);
+        const advancedMode = atom(GRAPH_DEFAULTS.advancedMode);
         const minVal = atom(null);
         const maxVal = atom(null);
-        const minOverride = atom(null);
+        const minOverride = atom(GRAPH_DEFAULTS.minOverride);
         const maxOverride = atom(defaultMaxOverride);
 
         const sidebarOpen = atom(true);
@@ -1911,7 +1912,7 @@
             cyWaveform: 'waveform'
         };
         const cymaticsWaveKeys = ['amplitude', 'frequency', 'phase'];
-        const cymaticsConfig = map({
+        const cymaticsDefaults = {
             numResonators: 2,
             distance: 2,
             amplitude: 1.0,
@@ -1920,7 +1921,8 @@
             combineOperator: '+',
             rotateRadians: 0,
             waveform: 'sinc',
-        });
+        };
+        const cymaticsConfig = map({ ...cymaticsDefaults });
         const unmodifiedCymaticsEquation = atom(false);
 
         // Save modal variables
@@ -1933,8 +1935,8 @@
         const saveShowAxes = atom(true);
         const saveDefaultConfig = atom(true);
 
-        const juliaCReal = atom(-0.796);
-        const juliaCImag = atom(0.185);
+        const juliaCReal = atom(GRAPH_DEFAULTS.juliaCReal);
+        const juliaCImag = atom(GRAPH_DEFAULTS.juliaCImag);
 
         let displayedGraph, displayedField;
 
@@ -1943,8 +1945,8 @@
 
         function fractalDefaults(config) {
             return {
-                defaultMax: Number(config?.max_iterations ?? max_iterations.get()) || 1000,
-                defaultThreshold: Number(config?.threshold ?? threshold.get()) || 100,
+                defaultMax: Number(config?.max_iterations ?? max_iterations.get()) || GRAPH_DEFAULTS.max_iterations,
+                defaultThreshold: Number(config?.threshold ?? threshold.get()) || GRAPH_DEFAULTS.threshold,
                 defaultCRe: Number(config?.juliaCReal ?? juliaCReal.get()),
                 defaultCIm: Number(config?.juliaCImag ?? juliaCImag.get())
             };
@@ -4414,14 +4416,14 @@
             return mapped;
         }
 
-        function getAppConfig({ compact = true } = {}) {
+        function getAppConfig({ compact = true, keepEquations = false, includePlayback = !compact } = {}) {
             var graphConfig = {
                 equations: equations.get().map(({ parameters: savedParameters, ...equation }, index) => {
                     const row = equationRows[index];
-                    const parameters = parameterControls.snapshot(row, !compact);
+                    const parameters = parameterControls.snapshot(row, includePlayback);
                     return parameters.length ? { ...equation, parameters } : equation;
                 }),
-                animations: parameterControls.settingsSnapshot(!compact),
+                animations: parameterControls.settingsSnapshot(includePlayback),
                 combineMode: combineMode.get(),
                 max_iterations: max_iterations.get(),
                 threshold: threshold.get(),
@@ -4450,10 +4452,10 @@
             if (!compact || canRebuildCymaticsEquation) {
                 Object.assign(graphConfig, flattenCymaticsConfig(cymaticsConfig.get()));
             }
-            if (compact && canRebuildCymaticsEquation && !graphConfig.equations[0].parameters?.length) {
+            if (compact && !keepEquations && canRebuildCymaticsEquation && !graphConfig.equations[0].parameters?.length) {
                 delete graphConfig.equations;
             }
-            if (!compact) {
+            if (!compact || keepEquations) {
                 graphConfig.juliaCReal = juliaCReal.get();
                 graphConfig.juliaCImag = juliaCImag.get();
             }
@@ -4494,6 +4496,7 @@
 
         function setConfigFromObj(configObj) {
             // Update stores
+            const animations = Array.isArray(configObj.animations) ? configObj.animations : [];
             const legacy = !Array.isArray(configObj.equations) && typeof configObj.equation === 'string'
                 ? parseRotationWrapper(configObj.equation) : null;
             if (Array.isArray(configObj.equations) || legacy) {
@@ -4541,7 +4544,9 @@
             if (configObj['luminosityPercent'] !== null && typeof configObj['luminosityPercent'] !== 'undefined') {
                 luminosityPercent.set(configObj['luminosityPercent']);
             }
-            const savedRotation = configObj.rotationDegrees ?? legacy?.rotationDegrees;
+            const playsRotation = animations.some(track => track?.key === 'rotationDegrees' && track.playing === true);
+            const savedRotation = configObj.rotationDegrees ?? legacy?.rotationDegrees ??
+                (playsRotation ? GRAPH_DEFAULTS.rotationDegrees : undefined);
             if (savedRotation !== undefined) rotationDegrees.set(savedRotation);
             if (configObj['xCenter'] !== null && typeof configObj['xCenter'] !== 'undefined') {
                 xCenter.set(configObj['xCenter']);
@@ -4579,9 +4584,7 @@
 
             if (legacy || Array.isArray(configObj.equations) || Object.hasOwn(configObj, 'animations')) {
                 parameterControls.clearSettings();
-                if (Array.isArray(configObj.animations)) {
-                    for (const saved of configObj.animations) if (saved) addSettingAnimation(saved.key, saved);
-                }
+                for (const saved of animations) if (saved) addSettingAnimation(saved.key, saved);
             }
 
             if (Object.hasOwn(configObj, 'flight')) {
@@ -4598,8 +4601,8 @@
         function setParamsFromUrl() {
             const params = new URLSearchParams(window.location.search);
             for (const [key, value] of new URLSearchParams(window.location.hash.slice(1))) params.set(key, value);
-            const keys = new Set([...Object.keys(getAppConfig()), ...Object.keys(CY_PARAM_MAP),
-                'equations', 'equation', 'yHeight']);
+            const keys = [...Object.keys(GRAPH_DEFAULTS), ...Object.keys(CY_PARAM_MAP),
+                'equations', 'equation', 'animations', 'yHeight'];
             const config = {};
             for (const key of keys) {
                 const value = params.get(key);
@@ -4615,15 +4618,20 @@
         }
 
         function getShareUrl() {
-            var appConfig = getAppConfig();
-
-            if (appConfig['minOverride'] == null || appConfig['minOverride'] === '') {
-                appConfig['minOverride'] = minVal.get();
+            const fractals = equationRows.map(row => {
+                const func = equationSources.get(row)?.parsed;
+                return func?._isFractal ? func : null;
+            });
+            const snapshot = getAppConfig({ keepEquations: true, includePlayback: true });
+            if (snapshot.animations.some(track => track.key === 'rotationDegrees' && track.playing === true)) {
+                // The link stores the center at zero rotation, and playback rotates the view from there.
+                const center = rotatePointAroundOrigin(snapshot.xCenter, snapshot.yCenter, toRadians(snapshot.rotationDegrees));
+                snapshot.xCenter = center.x;
+                snapshot.yCenter = center.y;
             }
-            if (appConfig['maxOverride'] == null || appConfig['maxOverride'] === '') {
-                appConfig['maxOverride'] = maxVal.get();
-            }
-
+            const appConfig = compactShareConfig(snapshot, {
+                fractals, cymaticsDefaults: flattenCymaticsConfig(cymaticsDefaults), settingDefinitions: animationSettings
+            });
             const params = new URLSearchParams();
             for (const [key, value] of Object.entries(appConfig)) {
                 const paramValue = Array.isArray(value) ? JSON.stringify(value) : value;
