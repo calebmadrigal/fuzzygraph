@@ -33,8 +33,8 @@ Use `./do_build.sh` to build the current app and its versioned page `dist/v5.htm
 - [x] Mandelbrot set (v4.2.0)
 - [x] Julia set (v4.3.0)
 - [x] Improved fractal rendering at deep zoom
+- [x] Animation
 - [ ] More transfer function controls
-- [ ] Animation
 
 # Author
 
