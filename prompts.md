@@ -145,3 +145,22 @@ Replace the text "Combine" with "Combine mode" in the Equation section.
 Add a Play/Pause button similar to in Cymatics.art overlaying the main display area. Make this button below the other buttons, and only make it visible when there is a possible animation.
 
 
+## Prompt 18 (2026-12-09)
+
+Add a new animate mode called "Ping Pong Sine" (and capitalize "Pong" in the existing "Ping Pong" mode) that does the back and forth animation, but follows a sine wave instead of linear. Put Ping Pong Sine right below Ping Pong. Also change the field label from "Playback" to "Animate". Bump to version 5.0.1.
+
+
+## Prompt 19 (2026-12-09)
+
+Add ≈ to the virtual keyboard right to the right of =. Remove the exponent button (since it is already covered by power), and put SP (space) where the current exponent button is.
+
+
+## Prompt 20 (2026-12-09)
+
+Change the default settings to use the equation "y ≈ a*sin(2x)", where a animates between -1 and 1 using Ping Pong Sine, 60 steps and 60 steps per second. Also make it where the error value display next to the x and y coordinates) changes automatically when the value under it changes (similar to how cymatics.art works).
+
+
+TODO:
+* Controls on grid/axis settings
+* Reflecting boundaries
+* Combine cymatics.art as FuzzyGraph / Cymatics

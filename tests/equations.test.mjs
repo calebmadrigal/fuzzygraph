@@ -129,6 +129,18 @@ test('step playback visits both bounds and returns differently in each mode', ()
     sequence('ping-pong').forEach((value, index) => closeTo(value, [-2, 0, 2, 4, 2, 0, -2, 0][index]));
 });
 
+test('Ping Pong Sine eases into and out of both bounds over a full round trip', () => {
+    const track = createParameter('a', { min: 0, max: 8, mode: 'ping-pong-sine', steps: 4, playing: true, step: 13 });
+    assert.equal(track.mode, 'ping-pong-sine');
+    assert.equal(animationPeriod(track), 8);
+    assert.equal(track.step, 5);
+    const nearMin = 4 - 2 * Math.SQRT2;
+    const nearMax = 4 + 2 * Math.SQRT2;
+    const sequence = [0, nearMin, 4, nearMax, 8, nearMax, 4, nearMin];
+    sequence.forEach((expected, step) => closeTo(animationValue(track, step), expected));
+    assert.equal(animationValue({ ...track, integer: true }, 1), 1);
+});
+
 test('saved parameter ranges, modes, and values restore with defaults for invalid settings', () => {
     const saved = { name: 'a', value: 1.25, min: -2, max: 6, mode: 'repeat', playing: true, progress: 0.4 };
     const row = normalizeEquations([{ text: 'y=a*x', parameters: [saved] }])[0];
@@ -148,6 +160,7 @@ test('video plans use the longest selected track at the chosen frame rate', asyn
         { steps: 39, speed: 10, mode: 'reverse-repeat' }
     ];
     assert.equal(video_plan(tracks, { width: 1280, height: 720, fps: 30, cycles: 2 }).totalFrames, 240);
+    assert.equal(video_plan([{ steps: 4, speed: 8, mode: 'ping-pong-sine' }], { width: 1280, height: 720, fps: 30, cycles: 1 }).totalFrames, 30);
     assert.throws(() => video_plan([], { width: 1280, height: 720, fps: 30, cycles: 1 }), /Add an animation/);
 });
 

@@ -1,6 +1,11 @@
 import { editExactValue } from './exact_slider.js';
 
 const FRAME_INTERVAL_MS = 1000 / 30;
+const ANIMATION_MODES = ['ping-pong', 'ping-pong-sine', 'repeat', 'reverse-repeat'];
+
+function isPingPong(mode) {
+  return mode === 'ping-pong' || mode === 'ping-pong-sine';
+}
 
 export function createParameter(name, saved = {}, defaults = { min: -5, max: 5, value: 1 }) {
   const quantize = value => defaults.integer && Number.isFinite(value) ? Math.round(value) : value;
@@ -11,7 +16,7 @@ export function createParameter(name, saved = {}, defaults = { min: -5, max: 5, 
   const min = hasRange ? savedMin : defaults.min;
   const max = hasRange ? savedMax : defaults.max;
   const value = Math.min(max, Math.max(min, quantize(Number.isFinite(saved.value) ? saved.value : defaults.value)));
-  const mode = ['repeat', 'reverse-repeat'].includes(saved.mode) ? saved.mode : 'ping-pong';
+  const mode = ANIMATION_MODES.includes(saved.mode) ? saved.mode : 'ping-pong';
   const steps = Number.isSafeInteger(saved.steps) && saved.steps > 0 && saved.steps <= Math.floor(Number.MAX_SAFE_INTEGER / 2) ? saved.steps : 30;
   const speed = Number.isFinite(saved.speed) && saved.speed >= 0.001 && saved.speed <= 1000000 ? saved.speed : 30;
   const parameter = { name, min, max, value, mode, steps, speed, step: null };
@@ -25,7 +30,7 @@ export function createParameter(name, saved = {}, defaults = { min: -5, max: 5, 
 }
 
 export function animationPeriod({ min, max, steps, mode, period }) {
-  if (mode === 'ping-pong') return steps * 2;
+  if (isPingPong(mode)) return steps * 2;
   // Repeating a whole number of palette cycles would otherwise display the same color phase twice.
   return period && (max - min) % period === 0 ? steps : steps + 1;
 }
@@ -33,15 +38,18 @@ export function animationPeriod({ min, max, steps, mode, period }) {
 export function animationValue({ min, max, steps, mode, integer }, step) {
   let position = step;
   if (mode === 'reverse-repeat') position = steps - step;
-  else if (mode === 'ping-pong' && step > steps) position = 2 * steps - step;
-  const fraction = position / steps;
+  else if (isPingPong(mode) && step > steps) position = 2 * steps - step;
+  const progress = position / steps;
+  const fraction = mode === 'ping-pong-sine' ? Math.sin(Math.PI * progress / 2) ** 2 : progress;
   const value = min * (1 - fraction) + max * fraction;
   return integer ? Math.round(value) : value;
 }
 
 function stepAtValue({ min, max, value, steps, mode }) {
   const scale = Math.max(Math.abs(min), Math.abs(max));
-  const ascendingStep = Math.round(steps * (value / scale - min / scale) / (max / scale - min / scale));
+  const fraction = (value / scale - min / scale) / (max / scale - min / scale);
+  const progress = mode === 'ping-pong-sine' ? 2 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, fraction)))) / Math.PI : fraction;
+  const ascendingStep = Math.round(steps * progress);
   return mode === 'reverse-repeat' ? steps - ascendingStep : ascendingStep;
 }
 
@@ -148,7 +156,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
     track.value = value;
     if (updateStep && track.step !== null) {
       const step = stepAtValue(track);
-      track.step = track.mode === 'ping-pong' && track.step > track.steps && step > 0
+      track.step = isPingPong(track.mode) && track.step > track.steps && step > 0
         ? 2 * track.steps - step : step;
       track.accumulated = 0;
     }
@@ -269,7 +277,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
     view.display.setAttribute('aria-label', `Enter exact value of ${name}`);
     settingsButton.setAttribute('aria-label', `Animation settings for ${name}`);
     settingsButton.title = `Animation settings for ${name}`;
-    view.mode.setAttribute('aria-label', `Playback mode for ${name}`);
+    view.mode.setAttribute('aria-label', `Animate ${name}`);
     view.steps.setAttribute('aria-label', `Steps for ${name}`);
     view.speed.setAttribute('aria-label', `Speed for ${name}`);
 
@@ -313,7 +321,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
     view.steps.addEventListener('change', () => {
       const steps = view.steps.valueAsNumber;
       if (Number.isSafeInteger(steps) && steps > 0 && steps <= Math.floor(Number.MAX_SAFE_INTEGER / 2)) {
-        const wasReturning = track.mode === 'ping-pong' && track.step > track.steps;
+        const wasReturning = isPingPong(track.mode) && track.step > track.steps;
         track.steps = steps;
         if (track.step !== null) {
           const step = stepAtValue(track);

@@ -523,7 +523,14 @@
                                 <button type="button" data-bound="max"></button>
                             </div>
                             <div class="parameter-mode" hidden>
-                                <label>Playback <select><option value="ping-pong">Ping pong</option><option value="repeat">Repeat</option><option value="reverse-repeat">Reverse Repeat</option></select></label>
+                                <label>Animate
+                                    <select>
+                                        <option value="ping-pong">Ping Pong</option>
+                                        <option value="ping-pong-sine">Ping Pong Sine</option>
+                                        <option value="repeat">Repeat</option>
+                                        <option value="reverse-repeat">Reverse Repeat</option>
+                                    </select>
+                                </label>
                                 <label>Steps to max <input type="number" class="animation-steps no-spinner" min="1" step="1" required></label>
                                 <label>Speed (steps/s) <input type="number" class="animation-speed no-spinner" min="0.001" max="1000000" step="any" required></label>
                                 <button type="button" class="animation-remove justify-self-end text-xs text-red-800 hover:underline">Remove animation</button>
@@ -1393,7 +1400,7 @@
                 <button type="button" class="equation-key" data-append="^2" aria-label="Square" title="Square">x<sup>2</sup></button>
                 <button type="button" class="equation-key" data-append="^3" aria-label="Cube" title="Cube">x<sup>3</sup></button>
                 <button type="button" class="equation-key" data-append="^()" data-caret-offset="-1" aria-label="Power" title="Power">x<sup>□</sup></button>
-                <button type="button" class="equation-key" data-insert="^" aria-label="Exponent" title="Exponent">^</button>
+                <button type="button" class="equation-key" data-insert=" " aria-label="Space" title="Space">SP</button>
                 <button type="button" class="equation-key" data-insert="e">e</button>
                 <button type="button" class="equation-key" data-insert="4">4</button>
                 <button type="button" class="equation-key" data-insert="5">5</button>
@@ -1402,7 +1409,7 @@
                 <button type="button" class="equation-key" data-insert="-" aria-label="Minus" title="Minus">−</button>
                 <button type="button" class="equation-key" data-insert="+" aria-label="Plus" title="Plus">+</button>
                 <button type="button" class="equation-key" data-insert="=" aria-label="Equals" title="Equals">=</button>
-                <button type="button" class="equation-key" data-insert=" " aria-label="Space" title="Space">␠</button>
+                <button type="button" class="equation-key" data-insert="≈" aria-label="Approximately equals" title="Approximately equals">≈</button>
                 <button type="button" class="equation-key" data-insert="." aria-label="Decimal point" title="Decimal point">.</button>
                 <button type="button" class="equation-key" data-insert="0">0</button>
                 <button type="button" class="equation-key" data-insert="1">1</button>
@@ -1805,7 +1812,10 @@
         const yHeightAtZoom1 = 6;
         const defaultMaxOverride = '';
 
-        const equations = atom([createEquation('y ≈ x^2 - 1')]);
+        const equations = atom([{
+            ...createEquation('y ≈ a*sin(2x)'),
+            parameters: [{ name: 'a', min: -1, max: 1, value: -1, mode: 'ping-pong-sine', steps: 60, speed: 60, playing: true, step: 0 }]
+        }]);
         const combineMode = atom(DEFAULT_COMBINE_MODE);
         const max_iterations = atom(1000);
         const threshold = atom(100);
@@ -1869,6 +1879,8 @@
         const mobileMenuOpen = atom(false);
 
         const hoverMsg = atom('Loading...');
+        const hoverReadout = document.getElementById('hoverMsgDiv');
+        let hoverPointer;
         const showError = atom(false);
         const isLoading = atom(true);
         let applyingAnimation = false;
@@ -1924,8 +1936,7 @@
         const juliaCReal = atom(-0.796);
         const juliaCImag = atom(0.185);
 
-        const pixelValuesStore = atom([]);
-        let sampleFractalPixel, displayedGraph;
+        let displayedGraph, displayedField;
 
         mandelbrot_mode.listen(() => fractal_mode.set(mandelbrot_mode.get() || julia_mode.get()));
         julia_mode.listen(() => fractal_mode.set(mandelbrot_mode.get() || julia_mode.get()));
@@ -1977,12 +1988,12 @@
 
         function startLoading() {
             isLoading.set(true);
-            document.getElementById('hoverMsgDiv').style.display = 'block';
+            hoverReadout.style.display = 'block';
             hoverMsg.set("Loading...");
         }
 
         function stopLoading() {
-            document.getElementById('hoverMsgDiv').style.display = 'none';
+            hoverReadout.style.display = 'none';
             hoverMsg.set('');
             isLoading.set(false);
         }
@@ -2056,11 +2067,11 @@
             const zoomLabel = `zoom=${formatZoomPercent(graphConfig.zoom)}%`;
             if (viewZoom.textContent !== zoomLabel) viewZoom.textContent = zoomLabel;
             displayedGraph = graphConfig;
+            displayedField = graphResult;
             minVal.set(graphResult.min);
             maxVal.set(graphResult.max);
-            pixelValuesStore.set(graphResult.pixelValues);
-            sampleFractalPixel = graphResult.sample;
             if (isLoading.get()) stopLoading();
+            if (hoverPointer) updateHoverReadout();
         }
 
         const paintGraphDebounced = debounceLatest(paintGraph, 1000);
@@ -3594,6 +3605,7 @@
             equations.set(rows);
         }
 
+        parameterControls.resetEquations(equations.get());
         equations.subscribe(rows => {
             renderEquationRows(rows);
             if (!advancedMode.get()) clearMinAndMaxOverrides();
@@ -4120,10 +4132,9 @@
             return parts.length > 1 ? parts[1] : '';
         }
 
-        function getPrecision() {
+        function getPrecision(yHeightVal) {
             const errorRange = maxVal.get() - minVal.get();
             const errorRangeLeadingZeros = countLeadingZeros(getDecimalPart(errorRange.toString()));
-            const yHeightVal = getYHeight();
             const heightLeadingZeros = countLeadingZeros(getDecimalPart(yHeightVal.toString()));
             if (yHeightVal >= 0.01) {
                 return 7;
@@ -4132,53 +4143,46 @@
             }
         }
 
-        // Show (x, y) = error when the mouse moves over the canvas
-        // Mouse move event
         hoverMsg.listen((value) => {
             document.getElementById('hoverMsg').textContent = value;
         });
 
-        canvas.addEventListener('mousemove', (event) => {
-            // Don't overwrite the "Loading..." message
-            if (isLoading.get() || flight.active) return;
-
-            const precision = getPrecision();
-
-            const r = canvas.getBoundingClientRect();
-            const sx = canvas.width / r.width, sy = canvas.height / r.height;
-            const yHeightVal = displayedGraph?.yHeight ?? getYHeight();
-            const windowBounds = calcWindowBounds(displayedGraph?.xCenter ?? xCenter.get(),
-                displayedGraph?.yCenter ?? yCenter.get(), yHeightVal, canvas.width, canvas.height);
-            var pixelToXMapper = makeLinearMapper([0, canvas.width], [windowBounds['xMin'], windowBounds['xMax']], false);
-            var pixelToYMapper = makeLinearMapper([canvas.height, 0], [windowBounds['yMin'], windowBounds['yMax']], false);
-            const xPixel = (event.clientX - r.left) * sx;
-            const yPixel = (event.clientY - r.top) * sy;
-            const x = pixelToXMapper(xPixel);
-            const y = pixelToYMapper(yPixel);
-            const xStr = x.toFixed(precision);
-            const yStr = y.toFixed(precision);
-            document.getElementById('hoverMsgDiv').style.display = 'block';
-
-            const pixelValuesTemp = pixelValuesStore.get();
-            if (pixelValuesTemp?.length || sampleFractalPixel) {
-                const px = Math.floor(xPixel);
-                const py = Math.floor(yPixel);
-                if (px >= 0 && px < canvas.width && py >= 0 && py < canvas.height) {
-                    const errorVal = sampleFractalPixel ? sampleFractalPixel(px, py) : pixelValuesTemp[py * canvas.width + px];
-                    if (Number.isFinite(errorVal)) {
-                        const isFractal = fractal_mode.get();
-                        const errorValStr = isFractal ? Math.round(errorVal).toString() : errorVal.toFixed(precision);
-                        const label = isFractal ? 'steps' : 'error';
-                        hoverMsg.set(`(${xStr}, ${yStr}): ${label} = ${errorValStr}`);
-                    }
-                }
+        function updateHoverReadout() {
+            if (isLoading.get() || !displayedGraph) return;
+            const rect = canvas.getBoundingClientRect();
+            const u = (hoverPointer.x - rect.left) / rect.width;
+            const v = (hoverPointer.y - rect.top) / rect.height;
+            if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) {
+                hoverReadout.style.display = 'none';
+                return;
             }
+
+            const { xCenter, yCenter, yHeight, equationFunctions } = displayedGraph;
+            const precision = getPrecision(yHeight);
+            const x = xCenter + (u - 0.5) * getXWidth(yHeight, canvas.width, canvas.height);
+            const y = yCenter + (0.5 - v) * yHeight;
+            const px = Math.floor(u * canvas.width);
+            const py = Math.floor(v * canvas.height);
+            const { pixelValues, sample } = displayedField;
+            const error = sample ? sample(px, py) : pixelValues[py * canvas.width + px];
+            const [row] = equationFunctions;
+            const isFractal = equationFunctions.length === 1 && row.weight === 1 && row.func._isFractal;
+            const value = Number.isFinite(error) ? (isFractal ? Math.round(error) : error.toFixed(precision)) : '—';
+            hoverMsg.set(`(${x.toFixed(precision)}, ${y.toFixed(precision)}): ${isFractal ? 'steps' : 'error'} = ${value}`);
+            hoverReadout.style.display = 'block';
+        }
+
+        canvas.addEventListener('pointermove', (event) => {
+            hoverPointer = { x: event.clientX, y: event.clientY };
+            updateHoverReadout();
         });
 
-        canvas.addEventListener('mouseleave', (event) => {
-            if (isLoading.get()) return;  // Don't overwrite "Loading..." message
-            document.getElementById('hoverMsgDiv').style.display = 'none';
-        });
+        for (const type of ['pointerleave', 'pointercancel']) {
+            canvas.addEventListener(type, () => {
+                hoverPointer = undefined;
+                if (!isLoading.get()) hoverReadout.style.display = 'none';
+            });
+        }
 
         // Equation virtual keyboard
         const keyboardLetters = document.getElementById('keyboardLetters');
