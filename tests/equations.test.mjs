@@ -42,26 +42,31 @@ test('compact animations restore their values and retain narrow ranges', () => {
     const config = { ...GRAPH_DEFAULTS, equations: normalizeEquations([{ text: 'y=p*x+q', parameters: [p, q] }]), animations: [animation] };
     const compact = compactShareConfig(config, { settingDefinitions: new Map([['colorStart', { min: 0, max: 256 }]]) });
     assert.deepEqual(compact.animations, [{ key: 'colorStart' }]);
-    assert.deepEqual(compact.equations[0].parameters[1], { name: 'q' });
+    assert.deepEqual(compact.equations[0].parameters[1], { name: 'q', mode: 'ping-pong-sine' });
     for (const [index, track] of [p, q].entries()) assert.deepEqual(createParameter(track.name, compact.equations[0].parameters[index]), track);
 });
 
-test('share settings preserve which tracks are playing and omit their current values and positions', () => {
-    const a = { ...createParameter('a', { min: -1, max: 1, value: 0.31415, mode: 'ping-pong-sine', steps: 60, speed: 60 }), playing: true, step: 40 };
+test('share settings preserve the value and direction of playing tracks', () => {
+    const a = { ...createParameter('a', { min: -1.002345, max: 1.004321, mode: 'ping-pong-sine', steps: 60, speed: 60 }), playing: true, step: 80 };
+    a.value = animationValue(a, a.step);
     const b = createParameter('b', { value: 2.25 });
     const color = { ...createParameter('Color start', { min: 0, max: 256, value: 42, mode: 'repeat' }), key: 'colorStart', playing: true, step: 5 };
     const config = { ...GRAPH_DEFAULTS, colorStart: 42, equations: normalizeEquations([{ text: 'y=a*x+b', parameters: [a, b] }]), animations: [color] };
     const compact = compactShareConfig(config, { settingDefinitions: new Map([['colorStart', { min: 0, max: 256 }]]) });
     assert.deepEqual(compact, {
         equations: [{ text: 'y=a*x+b', parameters: [
-            { name: 'a', min: -1, max: 1, playing: true, mode: 'ping-pong-sine', steps: 60, speed: 60 },
+            { name: 'a', min: a.min, max: a.max, playing: true, value: a.value, step: 80, mode: 'ping-pong-sine', steps: 60, speed: 60 },
             { name: 'b', value: 2.25 }
         ] }],
-        animations: [{ key: 'colorStart', playing: true, mode: 'repeat' }]
+        animations: [{ key: 'colorStart', playing: true, value: 42, step: 5, mode: 'repeat' }]
     });
     const restored = createParameter('a', compact.equations[0].parameters[0]);
-    assert.equal(restored.step, null);
-    assert.equal(animationValue(restored, 0), -1);
+    assert.equal(restored.value, a.value);
+    assert.equal(restored.step, 80);
+    assert.ok(animationValue(restored, restored.step + 1) < restored.value);
+    const outgoing = createParameter('a', { ...compact.equations[0].parameters[0], step: 40 });
+    assert.equal(outgoing.value, restored.value);
+    assert.ok(animationValue(outgoing, outgoing.step + 1) > outgoing.value);
 });
 
 test('Color Start advances by one position in a 256-entry palette regardless of the source palette size', () => {

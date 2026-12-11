@@ -84,9 +84,13 @@
         #videoPreview canvas { display: block; width: 100%; max-height: 26dvh; object-fit: contain; background: #111827; border-radius: 4px; }
         #videoProgressBar { width: 100%; accent-color: #374151; }
         @media (min-width: 768px) {
+            .fuzzygraph-brand { display: grid; place-items: center; width: var(--sidebar-width); margin-left: 0; }
             #controlPanel { width: var(--sidebar-width); }
             #overCanvasControls.sidebar-visible { margin-left: var(--sidebar-width); }
             .math-keyboard-open #controlPanel > .sidebar-content { max-height: max(8rem, calc(100dvh - 7rem - var(--math-keyboard-height))); }
+        }
+        @media (min-width: 768px) and (max-width: 1023px) {
+            header nav .tooltip-button, #downloadFuzzyGraphBtn { padding-inline: 12px; }
         }
         @media (max-width: 767px) {
             body:not(.fullscreen-mode) .sidebar-visible #viewZoom { bottom: calc(12px + var(--math-keyboard-height) + var(--zoom-panel-height, 0px)); }
@@ -226,12 +230,12 @@
 
                 <!-- Logo -->
                 <div class="h-fit flex">
-                    <a href="https://fuzzygraph.com" class="ml-2 block">
+                    <a href="https://fuzzygraph.com" class="fuzzygraph-brand ml-2 block">
                         <svg xmlns="http://www.w3.org/2000/svg"
                              width="70mm" height="15mm" viewBox="0 0 70 15"
-                             preserveAspectRatio="xMidYMid meet" class="fuzzygraph-logo w-full h-full" role="img" aria-label="FuzzyGraph">
+                             preserveAspectRatio="xMidYMid meet" class="fuzzygraph-logo" role="img" aria-label="FuzzyGraph">
 
-                            <text x="2" y="10" font-family="Arial Black" font-size="9"
+                            <text x="35" y="10" text-anchor="middle" font-family="Arial Black" font-size="9"
                                     stroke="white" fill="white" stroke-width="0.26">
                                 <tspan>Fuzzy</tspan>
                                 <tspan dx="0.8">Graph</tspan>
@@ -253,7 +257,7 @@
             </div>
             <div class="flex items-center space-x-4">
                 <!-- Desktop Navigation -->
-                <nav class="hidden md:!flex space-x-4">
+                <nav class="hidden md:!flex gap-2 lg:gap-4">
 
                     <button id="showShareButton" data-tooltip="Generates a shareable link to this graph"
                         class="text-white hover:text-blue-200 flex items-center space-x-2 px-3 py-2 rounded-md hover:bg-gray-700 tooltip-button">
@@ -525,8 +529,8 @@
                             <div class="parameter-mode" hidden>
                                 <label>Animate
                                     <select>
-                                        <option value="ping-pong">Ping Pong</option>
                                         <option value="ping-pong-sine">Ping Pong Sine</option>
+                                        <option value="ping-pong">Ping Pong</option>
                                         <option value="repeat">Repeat</option>
                                         <option value="reverse-repeat">Reverse Repeat</option>
                                     </select>
@@ -4610,6 +4614,14 @@
                     config[key] = key === 'equation' ? value : parseUrlParam(key, value);
                 }
             }
+            if (Array.isArray(config.animations)) {
+                for (const track of config.animations) {
+                    if (track?.playing === true && animationSettings.has(track.key) &&
+                        Number.isFinite(track.value) && !Object.hasOwn(config, track.key)) {
+                        config[track.key] = track.value;
+                    }
+                }
+            }
             setConfigFromObj(config);
 
             if (params.has('download')) {
@@ -4623,12 +4635,6 @@
                 return func?._isFractal ? func : null;
             });
             const snapshot = getAppConfig({ keepEquations: true, includePlayback: true });
-            if (snapshot.animations.some(track => track.key === 'rotationDegrees' && track.playing === true)) {
-                // The link stores the center at zero rotation, and playback rotates the view from there.
-                const center = rotatePointAroundOrigin(snapshot.xCenter, snapshot.yCenter, toRadians(snapshot.rotationDegrees));
-                snapshot.xCenter = center.x;
-                snapshot.yCenter = center.y;
-            }
             const appConfig = compactShareConfig(snapshot, {
                 fractals, cymaticsDefaults: flattenCymaticsConfig(cymaticsDefaults), settingDefinitions: animationSettings
             });

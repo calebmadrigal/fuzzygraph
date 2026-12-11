@@ -7,7 +7,7 @@ function isPingPong(mode) {
   return mode === 'ping-pong' || mode === 'ping-pong-sine';
 }
 
-export function createParameter(name, saved = {}, defaults = { min: -5, max: 5, value: 1 }) {
+export function createParameter(name, saved = { mode: 'ping-pong-sine' }, defaults = { min: -5, max: 5, value: 1 }) {
   const quantize = value => defaults.integer && Number.isFinite(value) ? Math.round(value) : value;
   const savedMin = quantize(saved.min);
   const savedMax = quantize(saved.max);
@@ -16,6 +16,7 @@ export function createParameter(name, saved = {}, defaults = { min: -5, max: 5, 
   const min = hasRange ? savedMin : defaults.min;
   const max = hasRange ? savedMax : defaults.max;
   const value = Math.min(max, Math.max(min, quantize(Number.isFinite(saved.value) ? saved.value : defaults.value)));
+  // Older compact links omit the mode for linear Ping Pong.
   const mode = ANIMATION_MODES.includes(saved.mode) ? saved.mode : 'ping-pong';
   const steps = Number.isSafeInteger(saved.steps) && saved.steps > 0 && saved.steps <= Math.floor(Number.MAX_SAFE_INTEGER / 2) ? saved.steps : 30;
   const speed = Number.isFinite(saved.speed) && saved.speed >= 0.001 && saved.speed <= 1000000 ? saved.speed : 30;

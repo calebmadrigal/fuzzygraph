@@ -27,7 +27,7 @@ export const GRAPH_DEFAULTS = Object.freeze({
 });
 
 const defaultEquation = createEquation();
-const defaultTrack = createParameter('');
+const defaultTrack = createParameter('', {});
 const preciseViewKeys = new Set(['xCenter', 'yCenter', 'zoom', 'rotationDegrees', 'juliaCReal', 'juliaCImag']);
 const nonzeroKeys = new Set(['zoom', 'colorCycles', 'threshold', 'maxOverride']);
 const legacyArguments = {
@@ -46,8 +46,9 @@ function shortNumber(value, keepNonzero = false) {
 
 function compactTrack(track, defaults, precise) {
   const result = track.key === undefined ? { name: track.name } : { key: track.key };
+  const playing = track.playing === true;
   let { min, max, value } = track;
-  if (!precise) {
+  if (!precise && !playing) {
     const keepNonzero = nonzeroKeys.has(track.key);
     const roundedMin = shortNumber(min, keepNonzero);
     const roundedMax = shortNumber(max, keepNonzero);
@@ -60,8 +61,10 @@ function compactTrack(track, defaults, precise) {
   // The track loader treats the two bounds as a pair.
   if (min !== defaults.min || max !== defaults.max) Object.assign(result, { min, max });
   const defaultValue = Math.max(min, Math.min(max, defaults.value));
-  if (track.playing === true) result.playing = true;
-  else if (value !== defaultValue) result.value = value;
+  if (playing) {
+    // The step distinguishes the outgoing and returning legs at the same value.
+    Object.assign(result, { playing: true, value, step: track.step });
+  } else if (value !== defaultValue) result.value = value;
   if (track.mode !== defaultTrack.mode) result.mode = track.mode;
   if (track.steps !== defaultTrack.steps) result.steps = track.steps;
   const speed = shortNumber(track.speed, true);
@@ -111,7 +114,7 @@ export function compactShareConfig(config, { fractals = [], cymaticsDefaults = {
   if (config.animations?.length) {
     output.animations = config.animations.map(track => {
       const { min, max } = settingDefinitions.get(track.key);
-      const current = output[track.key] ?? GRAPH_DEFAULTS[track.key];
+      const current = track.playing === true ? track.value : (output[track.key] ?? GRAPH_DEFAULTS[track.key]);
       const value = Number.isFinite(current) ? current : undefined;
       const defaults = { min: Math.min(min, value ?? min), max: Math.max(max, value ?? max), value };
       return compactTrack(track, defaults, hasFractal && preciseViewKeys.has(track.key));

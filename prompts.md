@@ -175,8 +175,19 @@ Reduce share url size by not exporting default values (with the exception of equ
 Make it where animation should be on or off (depending on what is on or off at the time of sharing). If there is a variable being animated for example (like a in the default example), the animation parameters need to be saved rather than the exact value of that variable at the time of saving.
 
 
+## Prompt 24 (2026-12-11)
+
+Add logic so that if there are animating variables, the values and directions of movement of those variables is saved in url. Also reposition the FuzzyGraph logo so it is centered over the left side bar (right now, it's skewed a little left). Bump to version 5.0.3.
+
+
+## Prompt 25 (2026-12-11)
+
+Make Ping Pong Sine be at the top of the animation dropdown, and make it the default.
+
+
 
 TODO:
+* Make the modulus operator (%) work with GPU rendering if reasonably simple. Ask any clarifying questions if necessary.
 * Controls on grid/axis settings
 * Reflecting boundaries
 * Combine cymatics.art as FuzzyGraph / Cymatics
