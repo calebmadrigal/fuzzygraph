@@ -40,6 +40,16 @@ float fgIntegerPow(float base, float exponent) {
   float magnitude = fgRealPow(abs(base), exponent);
   return base < 0.0 && mod(abs(exponent), 2.0) == 1.0 ? -magnitude : magnitude;
 }
+float fgRound(float value) {
+  float magnitude = abs(value);
+  float lower = floor(magnitude);
+  float nearest = magnitude - lower >= 0.5 ? lower + 1.0 : lower;
+  return value < 0.0 ? -nearest : nearest;
+}
+float fgDecimalScale(float places) {
+  if (places < 0.0 || places > 15.0 || places != floor(places)) return uintBitsToFloat(0x7fc00000u);
+  return pow(10.0, places);
+}
 vec2 fgPow(vec2 base, vec2 exponent) {
   if (exponent == vec2(0.0)) return vec2(1.0, 0.0);
   if (base == vec2(0.0) && exponent.x > 0.0) return vec2(0.0);
@@ -169,7 +179,25 @@ export function compileEquationToGLSL(equation, uniforms = new Map()) {
       : emit(`fgLog(${asComplex(value)})`, true);
   }
 
+  function rounding(name, args) {
+    const [value, decimals] = args;
+    if (!value || args.length > 2 || value.complex || decimals?.complex) {
+      throw new Error(`${name} requires a real value and an optional decimal count.`);
+    }
+    const operation = name === 'round' ? 'fgRound' : name;
+    if (!decimals || decimals.constant === 0) return emit(`${operation}(${value.code})`, false, value.nonnegative);
+
+    const places = decimals.constant;
+    if (places !== undefined && (!Number.isInteger(places) || places < 0 || places > 15)) {
+      throw new Error(`Decimal count for ${name} must be an integer from 0 to 15.`);
+    }
+    const scale = places === undefined ? emit(`fgDecimalScale(${decimals.code})`) : literal(10 ** places);
+    const scaled = emit(`(${value.code} * ${scale.code})`);
+    return emit(`(isinf(${scaled.code}) ? ${value.code} : ${operation}(${scaled.code}) / ${scale.code})`, false, value.nonnegative);
+  }
+
   function functionCall(name, args) {
+    if (name === 'ceil' || name === 'floor' || name === 'round') return rounding(name, args);
     if (name === 'pow' && args.length === 2) return power(...args);
     if ((name === 'log' || name === 'ln') && args.length === 2) {
       return binary('/', logarithm(args[0]), logarithm(args[1]));
@@ -221,7 +249,8 @@ export function compileEquationToGLSL(equation, uniforms = new Map()) {
       const args = node.args.map(compile);
       if (args.length === 1 && (node.op === '+' || node.op === '-')) {
         value = node.op === '+' ? args[0] : emit(`(-${args[0].code})`, args[0].complex);
-      } else if (args.length === 2 && node.op === '^') value = power(...args);
+      } else if (args.length === 2 && node.fn === 'mod') value = functionCall('mod', args);
+      else if (args.length === 2 && node.op === '^') value = power(...args);
       else if (args.length === 2 && ['+', '-', '*', '/'].includes(node.op)) value = binary(node.op, ...args);
       else throw new Error(`Unsupported operator ${node.op} in equation`);
     } else if (node.type === 'FunctionNode') value = functionCall(node.name, node.args.map(compile));

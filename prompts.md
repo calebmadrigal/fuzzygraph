@@ -185,9 +185,12 @@ Add logic so that if there are animating variables, the values and directions of
 Make Ping Pong Sine be at the top of the animation dropdown, and make it the default.
 
 
+## Prompt 26 (2026-12-12)
+
+Make changes to allow ceil, floor, round, and the modulus operator (%) to work with GPU rendering. Bump to v5.0.4.
+
 
 TODO:
-* Make the modulus operator (%) work with GPU rendering if reasonably simple. Ask any clarifying questions if necessary.
 * Controls on grid/axis settings
 * Reflecting boundaries
 * Combine cymatics.art as FuzzyGraph / Cymatics

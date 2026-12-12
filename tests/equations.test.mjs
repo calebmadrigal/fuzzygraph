@@ -81,6 +81,25 @@ test('Color Start advances by one position in a 256-entry palette regardless of 
     }
 });
 
+test('the GPU compiler supports real rounding with optional decimal places', () => {
+    assert.match(compileEquationToGLSL('y = ceil(x)').statements, /ceil\(x\)/);
+    assert.match(compileEquationToGLSL('y = floor(x)').statements, /floor\(x\)/);
+    assert.match(compileEquationToGLSL('y = round(x)').statements, /fgRound\(x\)/);
+    assert.match(compileEquationToGLSL('y = round(x, 2)').statements, /x \* 100\.0/);
+    assert.match(compileEquationToGLSL('y = ceil(x, n)', new Map([['n', 'uDigits']])).statements, /fgDecimalScale\(uDigits\)/);
+    assert.throws(() => compileEquationToGLSL('y = floor(x, 16)'), /integer from 0 to 15/);
+});
+
+test('infix modulus uses the same shader as mod(), including a zero or animated divisor', () => {
+    const uniforms = new Map([['n', 'uDivisor']]);
+    const compiled = compileEquationToGLSL('y = mod(x, n)', uniforms);
+    assert.deepEqual(compileEquationToGLSL('y = x % n', uniforms), compiled);
+    assert.deepEqual(compileEquationToGLSL('y = x mod n', uniforms), compiled);
+    assert.match(compiled.statements, /uDivisor == 0\.0 \? x : mod\(x, uDivisor\)/);
+    assert.deepEqual(compileEquationToGLSL('y = x % (-2)'), compileEquationToGLSL('y = mod(x, -2)'));
+    assert.deepEqual(compileEquationToGLSL('y = 50%'), compileEquationToGLSL('y = 0.5'));
+});
+
 test('Color Start animations use integer values and omit matching endpoints when repeating full turns', () => {
     const defaults = { min: 0, max: COLOR_TABLE_SIZE, value: 0, integer: true, period: COLOR_TABLE_SIZE };
     const sequence = track => Array.from({ length: animationPeriod(track) }, (_, step) => wrapColorStart(animationValue(track, step)));
