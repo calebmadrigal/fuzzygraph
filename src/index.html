@@ -115,18 +115,19 @@
 
         #equationKeyboard { position: fixed; z-index: 60; inset: auto 0 0; padding: 7px 8px calc(8px + env(safe-area-inset-bottom)); background: #dbe0e7; border-top: 1px solid #9ca3af; box-shadow: 0 -3px 14px #0002; color: #1f2937; }
         #equationKeyboard[hidden], #equationKeyboard [hidden] { display: none; }
-        .keyboard-inner { max-width: 780px; margin: 0 auto; }
-        .keyboard-bar { display: flex; gap: 4px; align-items: center; margin-bottom: 6px; overflow-x: auto; scrollbar-width: none; }
-        .keyboard-spacer { flex: 1; }
+        .keyboard-inner { width: 100%; max-width: 780px; margin: 0 auto; }
+        .keyboard-bar, .keyboard-tabs, .keyboard-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+        .keyboard-bar { justify-content: space-between; margin-bottom: 6px; }
         .keyboard-tab, .keyboard-tool { min-height: 32px; padding: 2px 9px; border: 1px solid transparent; border-radius: 5px; font: 600 13px/1.2 system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
         .keyboard-tool { min-width: 34px; font-size: 18px; }
         .equation-key[aria-pressed="true"] { background: #cad3dd; }
         .keyboard-tab[aria-pressed="true"], .keyboard-tab:hover, .keyboard-tool:hover:not(:disabled) { background: #f8fafc; border-color: #aeb8c6; }
         .keyboard-tool:disabled { opacity: .4; cursor: default; }
-        .keyboard-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; max-height: 34dvh; overflow-y: auto; padding: 2px 2px 3px; }
+        .keyboard-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; max-height: 34dvh; overflow-x: hidden; overflow-y: auto; padding: 2px 2px 3px; }
         .keyboard-functions { grid-template-columns: repeat(8, minmax(0, 1fr)); }
         .keyboard-generators { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        .equation-key { min-height: 35px; padding: 3px 2px; background: #f8fafc; border: 1px solid #aeb8c6; border-radius: 5px; box-shadow: 0 1px 1px #0002; font: 15px ui-monospace, monospace; white-space: nowrap; cursor: pointer; }
+        .equation-key { min-width: 0; min-height: 35px; padding: 3px 2px; background: #f8fafc; border: 1px solid #aeb8c6; border-radius: 5px; box-shadow: 0 1px 1px #0002; font: 15px ui-monospace, monospace; white-space: nowrap; cursor: pointer; }
+        .keyboard-functions .equation-key, .keyboard-generators .equation-key { white-space: normal; overflow-wrap: anywhere; }
         .equation-key[data-command] { background: #ebeff4; }
         .equation-key:hover, .equation-key:active { background: #cad3dd; }
         .equation-key:focus-visible, .keyboard-tool:focus-visible, .keyboard-tab:focus-visible, .equation-settings:focus-visible, .equation-delete:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
@@ -140,10 +141,15 @@
             .equation-key { min-height: 34px; font-size: 13px; }
         }
         @media (max-width: 380px) {
-            .keyboard-bar { gap: 2px; }
+            .keyboard-bar, .keyboard-tabs, .keyboard-tools { gap: 2px; }
             .keyboard-tab { font-size: 11px; }
             .keyboard-tool { min-width: 25px; padding-inline: 3px; }
             .keyboard-functions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 767px), (pointer: coarse) {
+            input[type="text"], input[type="number"], textarea, select,
+            .equation-row textarea, #equationModalTextarea, .parameter-mode select { font-size: 16px; }
         }
 
         #fullscreenButton[aria-pressed="false"] #exitFullscreenIcon,
@@ -535,8 +541,8 @@
                                         <option value="reverse-repeat">Reverse Repeat</option>
                                     </select>
                                 </label>
-                                <label>Steps to max <input type="number" class="animation-steps no-spinner" min="1" step="1" required></label>
-                                <label>Speed (steps/s) <input type="number" class="animation-speed no-spinner" min="0.001" max="1000000" step="any" required></label>
+                                <label>Steps to max <input type="number" inputmode="text" class="animation-steps no-spinner" min="1" step="1" required></label>
+                                <label>Speed (steps/s) <input type="number" inputmode="text" class="animation-speed no-spinner" min="0.001" max="1000000" step="any" required></label>
                                 <button type="button" class="animation-remove justify-self-end text-xs text-red-800 hover:underline">Remove animation</button>
                             </div>
                         </div>
@@ -645,7 +651,7 @@
                           <!-- Input -->
                           <input
                             type="text"
-                            inputmode="decimal"
+                            inputmode="text"
                             id="minOverrideInput"
                             name="minOverrideInput"
                             class="no-spinner w-full px-3 py-2 pr-12 border border-gray-300 rounded-md shadow-sm
@@ -679,7 +685,7 @@
                         <div class="mt-1 relative">
                         <input
                             type="text"
-                            inputmode="decimal"
+                            inputmode="text"
                             id="maxOverrideInput"
                             name="maxOverrideInput"
                             class="no-spinner w-full px-3 py-2 pr-12 border border-gray-300 rounded-md shadow-sm
@@ -710,7 +716,7 @@
                         </label>
                         <input
                             type="number"
-                            inputmode="decimal"
+                            inputmode="text"
                             step="any"
                             id="rotationDegreesInput"
                             name="rotationDegreesInput"
@@ -854,7 +860,7 @@
                             Color Cycles
                         </label>
                         <input
-                            type="number"
+                            type="number" inputmode="text"
                             id="colorCyclesInput"
                             name="colorCyclesInput"
                             class="no-spinner w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -978,8 +984,8 @@
                     </select>
                 </label>
                 <div class="grid grid-cols-2 gap-4 mb-2">
-                    <label class="text-sm font-medium">FPS <input id="videoFps" type="number" min="1" max="60" step="1" value="30" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
-                    <label class="text-sm font-medium">Cycles <input id="videoCycles" type="number" min="1" max="300" step="1" value="1" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
+                    <label class="text-sm font-medium">FPS <input id="videoFps" type="number" inputmode="text" min="1" max="60" step="1" value="30" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
+                    <label class="text-sm font-medium">Cycles <input id="videoCycles" type="number" inputmode="text" min="1" max="300" step="1" value="1" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
                 </div>
                 <label class="block text-sm font-medium mb-2">Filename <input id="videoFilename" type="text" value="FuzzyGraph.mp4" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
                 <p id="videoSummary" class="text-xs text-gray-600 mb-3" role="status"></p>
@@ -993,7 +999,7 @@
                         <div>
                             <label for="width" class="block text-sm font-medium text-gray-600">Width (pixels)</label>
                             <input 
-                                type="number" 
+                                type="number" inputmode="text"
                                 id="saveWidthInput" 
                                 name="saveWidthInput" 
                                 min="0" 
@@ -1006,7 +1012,7 @@
                         <div>
                             <label for="height" class="block text-sm font-medium text-gray-600">Height (pixels)</label>
                             <input 
-                                type="number" 
+                                type="number" inputmode="text"
                                 id="saveHeightInput" 
                                 name="saveHeightInput" 
                                 min="0" 
@@ -1026,7 +1032,7 @@
                         <div>
                             <label for="x" class="block text-sm font-medium text-gray-600">X (decimal)</label>
                             <input 
-                                type="number" 
+                                type="number" inputmode="text"
                                 id="saveCenterXInput" 
                                 name="saveCenterXInput" 
                                 step="any" 
@@ -1038,7 +1044,7 @@
                         <div>
                             <label for="y" class="block text-sm font-medium text-gray-600">Y (decimal)</label>
                             <input 
-                                type="number" 
+                                type="number" inputmode="text"
                                 id="saveCenterYInput" 
                                 name="saveCenterYInput" 
                                 step="any" 
@@ -1058,7 +1064,7 @@
                         <div>
                             <label for="saveZoomInput" class="block text-sm font-medium text-gray-600">Zoom (decimal)</label>
                             <input
-                                type="number"
+                                type="number" inputmode="text"
                                 id="saveZoomInput"
                                 name="saveZoomInput"
                                 step="any"
@@ -1070,7 +1076,7 @@
                         <div>
                             <label for="yHeight" class="block text-sm font-medium text-gray-600">yHeight (decimal)</label>
                             <input
-                                type="number"
+                                type="number" inputmode="text"
                                 id="saveYHeightInput"
                                 name="saveYHeightInput"
                                 step="any"
@@ -1140,7 +1146,7 @@
                         <div>
                             <label for="gotoCenterXInput" class="block text-sm font-medium text-gray-600">X (decimal)</label>
                             <input
-                                type="number"
+                                type="number" inputmode="text"
                                 id="gotoCenterXInput"
                                 name="gotoCenterXInput"
                                 step="any"
@@ -1152,7 +1158,7 @@
                         <div>
                             <label for="gotoCenterYInput" class="block text-sm font-medium text-gray-600">Y (decimal)</label>
                             <input
-                                type="number"
+                                type="number" inputmode="text"
                                 id="gotoCenterYInput"
                                 name="gotoCenterYInput"
                                 step="any"
@@ -1171,7 +1177,7 @@
                         <div>
                             <label for="gotoZoomInput" class="block text-sm font-medium text-gray-600">Zoom (decimal)</label>
                             <input
-                                type="number"
+                                type="number" inputmode="text"
                                 id="gotoZoomInput"
                                 name="gotoZoomInput"
                                 step="any"
@@ -1380,14 +1386,18 @@
     <section id="equationKeyboard" aria-label="Equation keyboard" hidden>
         <div class="keyboard-inner">
             <div class="keyboard-bar" role="group" aria-label="Keyboard layout and editing">
-                <button class="keyboard-tab" type="button" data-layout="numbers" aria-controls="keyboardNumbers" aria-pressed="true">123</button>
-                <button class="keyboard-tab" type="button" data-layout="letters" aria-controls="keyboardLetters" aria-pressed="false">ABC</button>
-                <button class="keyboard-tab" type="button" data-layout="functions" aria-controls="keyboardFunctions" aria-pressed="false">Functions</button>
-                <button class="keyboard-tab" type="button" data-layout="generators" aria-controls="keyboardGenerators" aria-pressed="false">Generators</button>
-                <span class="keyboard-spacer"></span>
-                <button class="keyboard-tool" id="equationUndo" type="button" data-command="undo" aria-label="Undo" title="Undo (Ctrl/⌘+Z)" disabled>↶</button>
-                <button class="keyboard-tool" id="equationRedo" type="button" data-command="redo" aria-label="Redo" title="Redo (Ctrl/⌘+Shift+Z)" disabled>↷</button>
-                <button class="keyboard-tool" type="button" data-command="hide" aria-label="Hide equation keyboard" title="Hide equation keyboard">⌄</button>
+                <div class="keyboard-tabs">
+                    <button class="keyboard-tab" type="button" data-layout="numbers" aria-controls="keyboardNumbers" aria-pressed="true">123</button>
+                    <button class="keyboard-tab" type="button" data-layout="letters" aria-controls="keyboardLetters" aria-pressed="false">ABC</button>
+                    <button class="keyboard-tab" type="button" data-layout="functions" aria-controls="keyboardFunctions" aria-pressed="false">Functions</button>
+                    <button class="keyboard-tab" type="button" data-layout="generators" aria-controls="keyboardGenerators" aria-pressed="false">Generators</button>
+                </div>
+                <div class="keyboard-tools">
+                    <button class="keyboard-tool" id="equationUndo" type="button" data-command="undo" aria-label="Undo" title="Undo (Ctrl/⌘+Z)" disabled>↶</button>
+                    <button class="keyboard-tool" id="equationRedo" type="button" data-command="redo" aria-label="Redo" title="Redo (Ctrl/⌘+Shift+Z)" disabled>↷</button>
+                    <button class="keyboard-tool" type="button" data-command="delete" aria-label="Backspace" title="Backspace">⌫</button>
+                    <button class="keyboard-tool" type="button" data-command="hide" aria-label="Hide equation keyboard" title="Hide equation keyboard">⌄</button>
+                </div>
             </div>
             <div id="keyboardNumbers" class="keyboard-grid" data-keys="numbers" role="group" aria-label="Numbers and operators">
                 <button type="button" class="equation-key" data-insert="x">x</button>
@@ -1419,7 +1429,6 @@
                 <button type="button" class="equation-key" data-insert="1">1</button>
                 <button type="button" class="equation-key" data-insert="2">2</button>
                 <button type="button" class="equation-key" data-insert="3">3</button>
-                <button type="button" class="equation-key" data-command="delete" aria-label="Backspace" title="Backspace">⌫</button>
                 <button type="button" class="equation-key keyboard-wide" data-command="clear">Clear</button>
                 <button type="button" class="equation-key" data-command="left" aria-label="Move cursor left" title="Move cursor left">←</button>
                 <button type="button" class="equation-key" data-command="right" aria-label="Move cursor right" title="Move cursor right">→</button>
@@ -1491,14 +1500,14 @@
             <div class="grid grid-cols-2 gap-3 mt-3">
                 <div>
                     <label for="equationWeight" class="block text-sm font-medium">Weight</label>
-                    <input id="equationWeight" type="number" inputmode="decimal" min="0" step="any" required value="1"
+                    <input id="equationWeight" type="number" inputmode="text" min="0" step="any" required value="1"
                         class="no-spinner mt-1 w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
                         aria-describedby="equationWeightHint">
                     <p id="equationWeightHint" class="text-xs text-gray-600">An equation with weight 0 does not affect the graph.</p>
                 </div>
                 <div>
                     <label for="equationRotation" class="block text-sm font-medium">Rotation (degrees)</label>
-                    <input id="equationRotation" type="number" inputmode="decimal" step="any" required value="0"
+                    <input id="equationRotation" type="number" inputmode="text" step="any" required value="0"
                         class="no-spinner mt-1 w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
                         aria-describedby="equationRotationHint">
                     <p id="equationRotationHint" class="text-xs text-gray-600">Rotates this equation around the origin.</p>
@@ -1555,7 +1564,7 @@
                                 >Number of Resonators</label
                             >
                             <input
-                                type="number"
+                                type="number" inputmode="text"
                                 id="numResonatorsInput"
                                 name="numResonatorsInput"
                                 min="1"
@@ -1571,7 +1580,7 @@
                                 >Distance from Center</label
                             >
                             <input
-                                type="number"
+                                type="number" inputmode="text"
                                 id="distanceInput"
                                 name="distanceInput"
                                 step="any"
@@ -1676,7 +1685,7 @@
                                 >Rotate (radians)</label
                             >
                             <input
-                                type="number"
+                                type="number" inputmode="text"
                                 id="rotateRadiansInput"
                                 name="rotateRadiansInput"
                                 step="any"
@@ -1769,7 +1778,7 @@
                 <label>Escape radius <input id="fractalEscapeRadius" type="text" class="w-full rounded-md border border-gray-300" required></label>
                 <label class="fractal-julia">Julia r <input id="fractalJuliaR" type="text" class="w-full rounded-md border border-gray-300" required></label>
                 <label class="fractal-julia">Julia c <input id="fractalJuliaC" type="text" class="w-full rounded-md border border-gray-300" required></label>
-                <label>Rotation (degrees) <input id="fractalRotation" type="number" inputmode="decimal" step="any" class="w-full rounded-md border border-gray-300" required></label>
+                <label>Rotation (degrees) <input id="fractalRotation" type="number" inputmode="text" step="any" class="w-full rounded-md border border-gray-300" required></label>
             </div>
             <p class="text-xs text-gray-600 mt-2">Orbit parameters accept numbers and animation variables.</p>
             <p id="fractalError" class="text-sm text-red-800 mt-2" role="alert"></p>
@@ -4211,7 +4220,7 @@
         const letterEnter = letterKey('Enter', 'command', 'enter', 'Enter');
         letterEnter.classList.add('keyboard-wide');
         keyboardLetters.append(
-            ...letterKeys.slice(0, 19), letterKey('⌫', 'command', 'delete', 'Backspace'),
+            ...letterKeys.slice(0, 19),
             shiftKey, ...letterKeys.slice(19), letterKey('_', 'insert', '_'), letterKey(';', 'insert', ';'),
             letterSpace, letterKey('[', 'insert', '['), letterKey(']', 'insert', ']'),
             letterKey('<', 'insert', '<'), letterKey('>', 'insert', '>'), letterEnter

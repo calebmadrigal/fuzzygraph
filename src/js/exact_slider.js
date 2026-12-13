@@ -2,7 +2,7 @@
 export function editExactValue(button, { read, write, constraints = () => ({}) }) {
   const input = document.createElement('input');
   input.type = 'number';
-  input.inputMode = 'decimal';
+  input.inputMode = 'text';
   input.className = 'exact-entry no-spinner';
   input.hidden = true;
   input.required = true;
