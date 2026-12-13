@@ -2,6 +2,8 @@
 export function editExactValue(button, { read, write, constraints = () => ({}) }) {
   const input = document.createElement('input');
   input.type = 'number';
+  input.inputMode = 'none';
+  input.dataset.numericInput = '';
   input.className = 'exact-entry no-spinner';
   input.hidden = true;
   input.required = true;
@@ -32,7 +34,6 @@ export function editExactValue(button, { read, write, constraints = () => ({}) }
   button.addEventListener('click', () => {
     const { min = '', max = '', step = 'any' } = constraints();
     Object.assign(input, { min, max, step, value: read() });
-    input.inputMode = Number(step) === 1 ? 'numeric' : 'decimal';
     input.setCustomValidity('');
     input.hidden = false;
     button.hidden = true;

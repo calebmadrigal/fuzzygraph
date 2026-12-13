@@ -98,30 +98,41 @@
             body:not(.fullscreen-mode) .sidebar-visible #viewZoom { bottom: calc(12px + var(--math-keyboard-height) + var(--zoom-panel-height, 0px)); }
             .math-keyboard-open #controlPanel.bottom-0 { bottom: var(--math-keyboard-height); }
             .math-keyboard-open #controlPanel > .sidebar-content { max-height: min(30dvh, calc(100dvh - 7rem - var(--math-keyboard-height))); }
-            .native-keyboard-open #controlPanel.bottom-0 { padding-bottom: var(--native-input-bottom); }
-            .native-keyboard-open #controlPanel > .sidebar-content { max-height: min(30dvh, max(0px, calc(var(--native-input-height) - 3rem))); }
+            .input-keyboard-open #controlPanel.bottom-0 { padding-bottom: var(--input-keyboard-inset); }
+            .input-keyboard-open #controlPanel > .sidebar-content { max-height: min(30dvh, max(0px, calc(var(--input-visible-height) - 3rem))); }
         }
         @media (min-width: 768px) and (pointer: coarse) {
-            .native-keyboard-open #controlPanel { top: max(4rem, var(--native-viewport-top)); }
-            .native-keyboard-open #controlPanel > .sidebar-content {
-                max-height: max(0px, calc(var(--native-viewport-top) + var(--native-input-height) - max(4rem, var(--native-viewport-top)) - 3rem));
+            .input-keyboard-open #controlPanel { top: max(4rem, var(--input-viewport-top)); }
+            .input-keyboard-open #controlPanel > .sidebar-content {
+                max-height: max(0px, calc(var(--input-viewport-top) + var(--input-visible-height) - max(4rem, var(--input-viewport-top)) - 3rem));
             }
         }
-        .native-keyboard-open {
-            --numeric-tools-height: 0px;
-            --native-input-bottom: calc(var(--native-keyboard-bottom) + var(--numeric-tools-height));
-            --native-input-height: calc(var(--native-viewport-height) - var(--numeric-tools-height));
+        .input-keyboard-open {
+            --input-keyboard-inset: calc(var(--input-viewport-inset) + var(--numeric-keypad-height));
+            --input-visible-height: calc(var(--input-viewport-height) - var(--numeric-keypad-height));
         }
-        .native-keyboard-open.numeric-keyboard-open { --numeric-tools-height: 2.75rem; }
-        #numericInputTools:not([hidden]) {
-            display: flex;
+        #numericKeypad {
             position: fixed;
-            inset: auto 0 var(--native-keyboard-bottom);
-            height: var(--numeric-tools-height);
+            inset: auto 0 var(--input-viewport-inset, 0px);
             z-index: 60;
+            padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+            background: #dbe0e7;
+            border-top: 1px solid #9ca3af;
+            box-shadow: 0 -3px 14px #0002;
         }
-        .native-keyboard-open .keyboard-aware-modal { top: var(--native-viewport-top); bottom: var(--native-input-bottom); }
-        .native-keyboard-open .keyboard-aware-modal > :first-child { max-height: 100%; overflow-y: auto; }
+        .numeric-keypad-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-auto-rows: min(2.75rem, 9dvh);
+            gap: 4px;
+            max-width: 28rem;
+            margin: 0 auto;
+        }
+        #numericKeypad .equation-key { min-height: 0; font-size: 17px; }
+        #numericKeypad .numeric-key-action { grid-row: span 2; background: #ebeff4; }
+        #numericKeypad .numeric-key-action:active { background: #cad3dd; }
+        .input-keyboard-open .keyboard-aware-modal { top: var(--input-viewport-top); bottom: var(--input-keyboard-inset); }
+        .input-keyboard-open .keyboard-aware-modal > :first-child { max-height: 100%; overflow-y: auto; }
 
         #equationModal { padding: 12px 12px calc(12px + var(--math-keyboard-height)); }
         #equationModalPanel { width: min(100%, 26rem); max-height: 100%; overflow: auto; }
@@ -566,8 +577,8 @@
                                         <option value="reverse-repeat">Reverse Repeat</option>
                                     </select>
                                 </label>
-                                <label>Steps to max <input type="number" inputmode="numeric" class="animation-steps no-spinner" min="1" step="1" required></label>
-                                <label>Speed (steps/s) <input type="number" inputmode="decimal" class="animation-speed no-spinner" min="0.001" max="1000000" step="any" required></label>
+                                <label>Steps to max <input type="number" inputmode="none" data-numeric-input class="animation-steps no-spinner" min="1" step="1" required></label>
+                                <label>Speed (steps/s) <input type="number" inputmode="none" data-numeric-input class="animation-speed no-spinner" min="0.001" max="1000000" step="any" required></label>
                                 <button type="button" class="animation-remove justify-self-end text-xs text-red-800 hover:underline">Remove animation</button>
                             </div>
                         </div>
@@ -676,7 +687,7 @@
                           <!-- Input -->
                           <input
                             type="text"
-                            inputmode="decimal"
+                            inputmode="none" data-numeric-input
                             id="minOverrideInput"
                             name="minOverrideInput"
                             class="no-spinner w-full px-3 py-2 pr-12 border border-gray-300 rounded-md shadow-sm
@@ -710,7 +721,7 @@
                         <div class="mt-1 relative">
                         <input
                             type="text"
-                            inputmode="decimal"
+                            inputmode="none" data-numeric-input
                             id="maxOverrideInput"
                             name="maxOverrideInput"
                             class="no-spinner w-full px-3 py-2 pr-12 border border-gray-300 rounded-md shadow-sm
@@ -741,7 +752,7 @@
                         </label>
                         <input
                             type="number"
-                            inputmode="decimal"
+                            inputmode="none" data-numeric-input
                             step="any"
                             id="rotationDegreesInput"
                             name="rotationDegreesInput"
@@ -885,7 +896,7 @@
                             Color Cycles
                         </label>
                         <input
-                            type="number" inputmode="decimal"
+                            type="number" inputmode="none" data-numeric-input
                             id="colorCyclesInput"
                             name="colorCyclesInput"
                             class="no-spinner w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -1009,8 +1020,8 @@
                     </select>
                 </label>
                 <div class="grid grid-cols-2 gap-4 mb-2">
-                    <label class="text-sm font-medium">FPS <input id="videoFps" type="number" inputmode="numeric" min="1" max="60" step="1" value="30" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
-                    <label class="text-sm font-medium">Cycles <input id="videoCycles" type="number" inputmode="numeric" min="1" max="300" step="1" value="1" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
+                    <label class="text-sm font-medium">FPS <input id="videoFps" type="number" inputmode="none" data-numeric-input min="1" max="60" step="1" value="30" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
+                    <label class="text-sm font-medium">Cycles <input id="videoCycles" type="number" inputmode="none" data-numeric-input min="1" max="300" step="1" value="1" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
                 </div>
                 <label class="block text-sm font-medium mb-2">Filename <input id="videoFilename" type="text" value="FuzzyGraph.mp4" class="mt-1 w-full border border-gray-300 rounded-md text-sm"></label>
                 <p id="videoSummary" class="text-xs text-gray-600 mb-3" role="status"></p>
@@ -1024,7 +1035,7 @@
                         <div>
                             <label for="width" class="block text-sm font-medium text-gray-600">Width (pixels)</label>
                             <input 
-                                type="number" inputmode="numeric"
+                                type="number" inputmode="none" data-numeric-input
                                 id="saveWidthInput" 
                                 name="saveWidthInput" 
                                 min="0" 
@@ -1037,7 +1048,7 @@
                         <div>
                             <label for="height" class="block text-sm font-medium text-gray-600">Height (pixels)</label>
                             <input 
-                                type="number" inputmode="numeric"
+                                type="number" inputmode="none" data-numeric-input
                                 id="saveHeightInput" 
                                 name="saveHeightInput" 
                                 min="0" 
@@ -1057,7 +1068,7 @@
                         <div>
                             <label for="x" class="block text-sm font-medium text-gray-600">X (decimal)</label>
                             <input 
-                                type="number" inputmode="decimal"
+                                type="number" inputmode="none" data-numeric-input
                                 id="saveCenterXInput" 
                                 name="saveCenterXInput" 
                                 step="any" 
@@ -1069,7 +1080,7 @@
                         <div>
                             <label for="y" class="block text-sm font-medium text-gray-600">Y (decimal)</label>
                             <input 
-                                type="number" inputmode="decimal"
+                                type="number" inputmode="none" data-numeric-input
                                 id="saveCenterYInput" 
                                 name="saveCenterYInput" 
                                 step="any" 
@@ -1089,7 +1100,7 @@
                         <div>
                             <label for="saveZoomInput" class="block text-sm font-medium text-gray-600">Zoom (decimal)</label>
                             <input
-                                type="number" inputmode="decimal"
+                                type="number" inputmode="none" data-numeric-input
                                 id="saveZoomInput"
                                 name="saveZoomInput"
                                 step="any"
@@ -1101,7 +1112,7 @@
                         <div>
                             <label for="yHeight" class="block text-sm font-medium text-gray-600">yHeight (decimal)</label>
                             <input
-                                type="number" inputmode="decimal"
+                                type="number" inputmode="none" data-numeric-input
                                 id="saveYHeightInput"
                                 name="saveYHeightInput"
                                 step="any"
@@ -1171,7 +1182,7 @@
                         <div>
                             <label for="gotoCenterXInput" class="block text-sm font-medium text-gray-600">X (decimal)</label>
                             <input
-                                type="number" inputmode="decimal"
+                                type="number" inputmode="none" data-numeric-input
                                 id="gotoCenterXInput"
                                 name="gotoCenterXInput"
                                 step="any"
@@ -1183,7 +1194,7 @@
                         <div>
                             <label for="gotoCenterYInput" class="block text-sm font-medium text-gray-600">Y (decimal)</label>
                             <input
-                                type="number" inputmode="decimal"
+                                type="number" inputmode="none" data-numeric-input
                                 id="gotoCenterYInput"
                                 name="gotoCenterYInput"
                                 step="any"
@@ -1202,7 +1213,7 @@
                         <div>
                             <label for="gotoZoomInput" class="block text-sm font-medium text-gray-600">Zoom (decimal)</label>
                             <input
-                                type="number" inputmode="decimal"
+                                type="number" inputmode="none" data-numeric-input
                                 id="gotoZoomInput"
                                 name="gotoZoomInput"
                                 step="any"
@@ -1525,14 +1536,14 @@
             <div class="grid grid-cols-2 gap-3 mt-3">
                 <div>
                     <label for="equationWeight" class="block text-sm font-medium">Weight</label>
-                    <input id="equationWeight" type="number" inputmode="decimal" min="0" step="any" required value="1"
+                    <input id="equationWeight" type="number" inputmode="none" data-numeric-input min="0" step="any" required value="1"
                         class="no-spinner mt-1 w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
                         aria-describedby="equationWeightHint">
                     <p id="equationWeightHint" class="text-xs text-gray-600">An equation with weight 0 does not affect the graph.</p>
                 </div>
                 <div>
                     <label for="equationRotation" class="block text-sm font-medium">Rotation (degrees)</label>
-                    <input id="equationRotation" type="number" inputmode="decimal" step="any" required value="0"
+                    <input id="equationRotation" type="number" inputmode="none" data-numeric-input step="any" required value="0"
                         class="no-spinner mt-1 w-full border border-gray-300 rounded-md px-2 py-1 text-sm"
                         aria-describedby="equationRotationHint">
                     <p id="equationRotationHint" class="text-xs text-gray-600">Rotates this equation around the origin.</p>
@@ -1589,7 +1600,7 @@
                                 >Number of Resonators</label
                             >
                             <input
-                                type="number" inputmode="numeric"
+                                type="number" inputmode="none" data-numeric-input
                                 id="numResonatorsInput"
                                 name="numResonatorsInput"
                                 min="1"
@@ -1605,7 +1616,7 @@
                                 >Distance from Center</label
                             >
                             <input
-                                type="number" inputmode="decimal"
+                                type="number" inputmode="none" data-numeric-input
                                 id="distanceInput"
                                 name="distanceInput"
                                 step="any"
@@ -1710,7 +1721,7 @@
                                 >Rotate (radians)</label
                             >
                             <input
-                                type="number" inputmode="decimal"
+                                type="number" inputmode="none" data-numeric-input
                                 id="rotateRadiansInput"
                                 name="rotateRadiansInput"
                                 step="any"
@@ -1803,7 +1814,7 @@
                 <label>Escape radius <input id="fractalEscapeRadius" type="text" class="w-full rounded-md border border-gray-300" required></label>
                 <label class="fractal-julia">Julia r <input id="fractalJuliaR" type="text" class="w-full rounded-md border border-gray-300" required></label>
                 <label class="fractal-julia">Julia c <input id="fractalJuliaC" type="text" class="w-full rounded-md border border-gray-300" required></label>
-                <label>Rotation (degrees) <input id="fractalRotation" type="number" inputmode="decimal" step="any" class="w-full rounded-md border border-gray-300" required></label>
+                <label>Rotation (degrees) <input id="fractalRotation" type="number" inputmode="none" data-numeric-input step="any" class="w-full rounded-md border border-gray-300" required></label>
             </div>
             <p class="text-xs text-gray-600 mt-2">Orbit parameters accept numbers and animation variables.</p>
             <p id="fractalError" class="text-sm text-red-800 mt-2" role="alert"></p>
@@ -1813,13 +1824,24 @@
         </form>
     </div>
 
-    <div id="numericInputTools" role="group" aria-label="Numeric input controls" hidden
-        class="justify-end gap-2 border-t border-gray-400 bg-gray-200 px-2 py-1 text-gray-800">
-        <button id="numericInputSign" type="button" tabindex="-1" aria-label="Toggle negative sign"
-            class="min-w-12 rounded border border-gray-400 bg-white text-lg">±</button>
-        <button id="numericInputDone" type="button" tabindex="-1"
-            class="rounded border border-gray-400 bg-white px-3 text-sm font-medium">Done</button>
-    </div>
+    <section id="numericKeypad" aria-label="Numeric keyboard" hidden>
+        <div class="numeric-keypad-grid">
+            <button class="equation-key" type="button" data-numeric-key="7">7</button>
+            <button class="equation-key" type="button" data-numeric-key="8">8</button>
+            <button class="equation-key" type="button" data-numeric-key="9">9</button>
+            <button class="equation-key numeric-key-action" type="button" data-numeric-key="delete" aria-label="Backspace">⌫</button>
+            <button class="equation-key" type="button" data-numeric-key="4">4</button>
+            <button class="equation-key" type="button" data-numeric-key="5">5</button>
+            <button class="equation-key" type="button" data-numeric-key="6">6</button>
+            <button class="equation-key" type="button" data-numeric-key="1">1</button>
+            <button class="equation-key" type="button" data-numeric-key="2">2</button>
+            <button class="equation-key" type="button" data-numeric-key="3">3</button>
+            <button class="equation-key numeric-key-action" type="button" data-numeric-key="done">Done</button>
+            <button class="equation-key" type="button" data-numeric-key="-" aria-label="Minus">−</button>
+            <button class="equation-key" type="button" data-numeric-key="0">0</button>
+            <button class="equation-key" type="button" data-numeric-key="." aria-label="Decimal point">.</button>
+        </div>
+    </section>
 
     <script id="savedConfig" type="application/json">null</script>
     <script>
@@ -4289,9 +4311,8 @@
 
         const mobileInputMedia = matchMedia('(max-width: 767px), (pointer: coarse)');
         const nativeTextField = 'input:is([type="text"], [type="number"], :not([type])):not([readonly], :disabled, [inputmode="none"]), textarea:not([readonly], :disabled, [inputmode="none"])';
-        const numericInputTools = document.getElementById('numericInputTools');
-        const numericInputSign = document.getElementById('numericInputSign');
-        const numericInputDone = document.getElementById('numericInputDone');
+        const numericField = 'input[data-numeric-input]:not([readonly], :disabled)';
+        const numericKeypad = document.getElementById('numericKeypad');
         const inputViewport = window.visualViewport;
         let inputViewportFrame = 0;
 
@@ -4299,21 +4320,21 @@
             inputViewportFrame = 0;
             const field = document.activeElement;
             const root = document.documentElement;
-            const top = Math.max(0, inputViewport.offsetTop);
-            const bottom = top + inputViewport.height;
+            const height = inputViewport?.height ?? root.clientHeight;
+            const top = Math.max(0, inputViewport?.offsetTop ?? 0);
+            const bottom = top + height;
             const inset = Math.max(0, root.clientHeight - bottom);
-            const editing = mobileInputMedia.matches && field?.matches(nativeTextField);
-            const occluded = editing && (top > 1 || inset > 1);
-            const numeric = occluded && (field.inputMode === 'numeric' || field.inputMode === 'decimal');
-            document.body.classList.toggle('native-keyboard-open', occluded);
-            document.body.classList.toggle('numeric-keyboard-open', numeric);
-            numericInputTools.hidden = !numeric;
-            if (!occluded) return;
+            const numeric = mobileInputMedia.matches && field?.matches(numericField);
+            const native = mobileInputMedia.matches && field?.matches(nativeTextField) && (top > 1 || inset > 1);
+            numericKeypad.hidden = !numeric;
+            document.body.classList.toggle('input-keyboard-open', numeric || native);
+            if (!numeric && !native) return;
 
-            numericInputSign.hidden = !numeric || (field.min && Number(field.min) >= 0);
-            root.style.setProperty('--native-viewport-top', `${top}px`);
-            root.style.setProperty('--native-viewport-height', `${inputViewport.height}px`);
-            root.style.setProperty('--native-keyboard-bottom', `${inset}px`);
+            const keypadHeight = numericKeypad.offsetHeight;
+            root.style.setProperty('--input-viewport-top', `${top}px`);
+            root.style.setProperty('--input-viewport-height', `${height}px`);
+            root.style.setProperty('--input-viewport-inset', `${inset}px`);
+            root.style.setProperty('--numeric-keypad-height', `${keypadHeight}px`);
 
             // Scroll within the panel so moving the field into view does not pan the page.
             const panel = field.closest('.sidebar-content, .keyboard-aware-modal > :first-child');
@@ -4321,7 +4342,7 @@
             const panelRect = panel.getBoundingClientRect();
             const fieldRect = field.getBoundingClientRect();
             const visibleTop = Math.max(top, panelRect.top) + 6;
-            const visibleBottom = Math.min(bottom - numericInputTools.offsetHeight, panelRect.bottom) - 6;
+            const visibleBottom = Math.min(bottom - keypadHeight, panelRect.bottom) - 6;
             if (fieldRect.bottom > visibleBottom) panel.scrollTop += fieldRect.bottom - visibleBottom;
             else if (fieldRect.top < visibleTop) panel.scrollTop -= visibleTop - fieldRect.top;
         }
@@ -4330,28 +4351,32 @@
             if (!inputViewportFrame) inputViewportFrame = requestAnimationFrame(updateInputViewport);
         }
 
-        if (inputViewport) {
-            // Some native numeric keypads omit the minus sign or a return key.
-            numericInputTools.addEventListener('pointerdown', event => event.preventDefault());
-            numericInputSign.addEventListener('click', () => {
-                const field = document.activeElement;
-                const value = field.value;
-                field.value = value.startsWith('-') ? value.slice(1) : `-${value || '0'}`;
-                field.dispatchEvent(new Event('input', { bubbles: true }));
-            });
-            numericInputDone.addEventListener('click', () => {
-                const field = document.activeElement;
-                if (field.reportValidity()) field.blur();
-            });
-            inputViewport.addEventListener('resize', scheduleInputViewportUpdate);
-            inputViewport.addEventListener('scroll', scheduleInputViewportUpdate);
-            window.addEventListener('resize', scheduleInputViewportUpdate);
-            document.addEventListener('focusin', event => {
-                if (mobileInputMedia.matches && event.target.matches(nativeTextField)) hideEquationKeyboard();
-                scheduleInputViewportUpdate();
-            });
-            document.addEventListener('focusout', scheduleInputViewportUpdate);
-        }
+        numericKeypad.addEventListener('pointerdown', event => {
+            if (event.target.closest('button')) event.preventDefault();
+        });
+        numericKeypad.addEventListener('click', event => {
+            const key = event.target.closest('button')?.dataset.numericKey;
+            const field = document.activeElement;
+            if (!key || !field?.matches(numericField)) return;
+            if (key === 'done') {
+                if (field.reportValidity() && field.dispatchEvent(new KeyboardEvent('keydown', {
+                    key: 'Enter', bubbles: true, cancelable: true,
+                }))) field.blur();
+                return;
+            }
+            // Native editing preserves the caret and partial decimals in number inputs.
+            if (key === 'delete') document.execCommand('delete');
+            else document.execCommand('insertText', false, key);
+        });
+        inputViewport?.addEventListener('resize', scheduleInputViewportUpdate);
+        inputViewport?.addEventListener('scroll', scheduleInputViewportUpdate);
+        window.addEventListener('resize', scheduleInputViewportUpdate);
+        mobileInputMedia.addEventListener('change', scheduleInputViewportUpdate);
+        document.addEventListener('focusin', event => {
+            if (mobileInputMedia.matches && event.target.matches(`${nativeTextField}, ${numericField}`)) hideEquationKeyboard();
+            scheduleInputViewportUpdate();
+        });
+        document.addEventListener('focusout', scheduleInputViewportUpdate);
 
         function editFromKey(editor, { insert, wrapStart, wrapEnd, append, caretOffset }) {
             const { start, end } = editorState(editor);
