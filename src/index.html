@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1f2937">
+    <link rel="manifest" data-pwa-href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" data-pwa-href="./apple-touch-icon.png">
     <title>Fuzzy Graph</title>
     <style>
         @import "./input.css";
@@ -1876,6 +1879,13 @@
         } from './js/cymatics.js';
 
         const offlineApp = document.documentElement.cloneNode(true);
+        const pwaLinks = document.querySelectorAll('link[data-pwa-href]');
+        offlineApp.querySelectorAll('link[data-pwa-href]').forEach(link => link.remove());
+        if (pwaLinks.length && window.isSecureContext && ['http:', 'https:'].includes(location.protocol)) {
+            pwaLinks.forEach(link => { link.href = link.dataset.pwaHref; });
+            navigator.serviceWorker?.register('./service-worker.js', { updateViaCache: 'none' })
+                .catch(error => console.warn('FuzzyGraph could not enable offline browsing:', error));
+        }
         const version = APP_VERSION.split('.')[0];
         document.getElementById('appVersionHeading').textContent = `FuzzyGraph v${APP_VERSION}`;
         const yHeightAtZoom1 = 6;

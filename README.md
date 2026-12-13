@@ -6,6 +6,7 @@
 
 - Visualizes graphs as colorful gradients, with weighted equation rows and Multiply, Overlay, Intersection, and Addition combine modes.
 - FuzzyGraph is a [Single-File Web App](https://gods.art/articles/single_file_web_apps.html) - a single fully self-contained HTML file (with no external dependencies) which can downloaded and run offline
+- Install the hosted FuzzyGraph app from a compatible browser on desktop or mobile. Open it once online to cache the app for offline use.
 - No sign-ups or user tracking (no cookies, no analytics code, etc)
 - Saves images with equation and graph configuration (including pan, zoom, color map, etc) embedded in the saved PNG file such that images exported fom FuzzyGraph can be opened (which loads the config from the PNG image metadata).
 - Save as **Video** to export one animation or all animations at the selected resolution and frame rate.
@@ -19,6 +20,8 @@
 - Focus an equation to show the virtual keyboard with math keys, undo and redo, and generators for Digital Cymatics, Mandelbrot, and Julia.
 
 Use `./do_build.sh` to build the current app and its versioned page `dist/v5.html`. The build copies the archived v4.6.4 app to `dist/v4.html`. Version 5 also reads older single-equation PNG files and share links.
+
+Serve the complete `dist/` directory over HTTPS to support app installation and offline caching. For a local preview, use `./build_and_serve.sh` and open `http://localhost:8000`.
 
 # Roadmap
 

@@ -24,3 +24,14 @@ cp dist/index.html dist/v5.html
 
 cp images/android-chrome-192x192.png images/android-chrome-512x512.png images/apple-touch-icon.png \
     images/favicon-16x16.png images/favicon-32x32.png images/favicon.ico dist
+
+cp src/manifest.webmanifest dist/
+pwa_revision="$(node -e '
+    const { createHash } = require("node:crypto");
+    const { readFileSync } = require("node:fs");
+    const hash = createHash("sha256");
+    for (const file of process.argv.slice(1)) hash.update(readFileSync(file));
+    process.stdout.write(hash.digest("hex"));
+' dist/index.html dist/manifest.webmanifest src/service-worker.js \
+   dist/android-chrome-192x192.png dist/android-chrome-512x512.png dist/apple-touch-icon.png)"
+sed "s/__BUILD_REVISION__/${pwa_revision}/" src/service-worker.js > dist/service-worker.js

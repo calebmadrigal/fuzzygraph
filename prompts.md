@@ -215,6 +215,12 @@ In mobile mode, the standard numeric keyboard is appearing on text input fields 
 Now, in mobile mode, the virtual keyboard that pops up in the slider text inputs disappears whenever any key is pressed. Fix this.
 
 
+## Prompt 32 (2026-12-13)
+
+Add necessary additions to make FuzzyGraph a Progressive Web App. Bump to version 5.1.0.
+
+
+
 TODO:
 * Controls on grid/axis settings
 * Reflecting boundaries
