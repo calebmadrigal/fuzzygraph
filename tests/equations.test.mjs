@@ -90,6 +90,15 @@ test('the GPU compiler supports real rounding with optional decimal places', () 
     assert.throws(() => compileEquationToGLSL('y = floor(x, 16)'), /integer from 0 to 15/);
 });
 
+test('the GPU compiler supports real and complex hyperbolic sine and cosine', () => {
+    const real = compileEquationToGLSL('y = sinh(x) + cosh(x)');
+    assert.match(real.statements, /sinh\(x\)/);
+    assert.match(real.statements, /cosh\(x\)/);
+    const complex = compileEquationToGLSL('y = re(sinh(x + i)) + im(cosh(x + i))');
+    assert.match(complex.statements, /fgSinh\(/);
+    assert.match(complex.statements, /fgCosh\(/);
+});
+
 test('infix modulus uses the same shader as mod(), including a zero or animated divisor', () => {
     const uniforms = new Map([['n', 'uDivisor']]);
     const compiled = compileEquationToGLSL('y = mod(x, n)', uniforms);

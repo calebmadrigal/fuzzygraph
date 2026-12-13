@@ -71,6 +71,14 @@ vec2 fgCos(vec2 z) {
   float p = exp(z.y), n = exp(-z.y);
   return vec2(cos(z.x)*(p+n), -sin(z.x)*(p-n)) * 0.5;
 }
+vec2 fgSinh(vec2 z) {
+  if (z.y == 0.0) return vec2(sinh(z.x), 0.0);
+  return vec2(sinh(z.x)*cos(z.y), cosh(z.x)*sin(z.y));
+}
+vec2 fgCosh(vec2 z) {
+  if (z.y == 0.0) return vec2(cosh(z.x), 0.0);
+  return vec2(cosh(z.x)*cos(z.y), sinh(z.x)*sin(z.y));
+}
 vec2 fgTan(vec2 z) {
   if (z.y == 0.0) return vec2(tan(z.x), 0.0);
   // Scale by exp(-2*abs(imaginary)) to avoid overflowing cosh/sinh.
@@ -223,10 +231,14 @@ export function compileEquationToGLSL(equation, uniforms = new Map()) {
     if (name === 're') return a.complex ? emit(`${a.code}.x`) : a;
     if (name === 'im') return a.complex ? emit(`${a.code}.y`) : literal(0);
     if (name === 'conj') return a.complex ? emit(`vec2(${a.code}.x, -${a.code}.y)`, true) : a;
-    const complexFunctions = { sin: 'fgSin', cos: 'fgCos', tan: 'fgTan', exp: 'fgExp', atan: 'fgAtan', asin: 'fgAsin', acos: 'fgAcos' };
+    const complexFunctions = {
+      sin: 'fgSin', cos: 'fgCos', tan: 'fgTan',
+      sinh: 'fgSinh', cosh: 'fgCosh',
+      exp: 'fgExp', atan: 'fgAtan', asin: 'fgAsin', acos: 'fgAcos',
+    };
     if (complexFunctions[name]) {
       if (!a.complex && name !== 'asin' && name !== 'acos') {
-        return emit(`${name}(${a.code})`, false, name === 'exp');
+        return emit(`${name}(${a.code})`, false, name === 'exp' || name === 'cosh' || (name === 'sinh' && a.nonnegative));
       }
       return emit(`${complexFunctions[name]}(${asComplex(a)})`, true);
     }

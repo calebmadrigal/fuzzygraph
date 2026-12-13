@@ -93,10 +93,22 @@
             header nav .tooltip-button, #downloadFuzzyGraphBtn { padding-inline: 12px; }
         }
         @media (max-width: 767px) {
+            .fuzzygraph-brand { position: absolute; inset: 0 3rem; display: grid; place-items: center; max-width: 70mm; margin: 0 auto; }
+            .fuzzygraph-logo { width: 100%; height: auto; }
             body:not(.fullscreen-mode) .sidebar-visible #viewZoom { bottom: calc(12px + var(--math-keyboard-height) + var(--zoom-panel-height, 0px)); }
             .math-keyboard-open #controlPanel.bottom-0 { bottom: var(--math-keyboard-height); }
             .math-keyboard-open #controlPanel > .sidebar-content { max-height: min(30dvh, calc(100dvh - 7rem - var(--math-keyboard-height))); }
+            .native-keyboard-open #controlPanel.bottom-0 { bottom: var(--native-keyboard-bottom); }
+            .native-keyboard-open #controlPanel > .sidebar-content { max-height: min(30dvh, max(0px, calc(var(--native-viewport-height) - 3rem))); }
         }
+        @media (min-width: 768px) and (pointer: coarse) {
+            .native-keyboard-open #controlPanel { top: max(4rem, var(--native-viewport-top)); }
+            .native-keyboard-open #controlPanel > .sidebar-content {
+                max-height: max(0px, calc(var(--native-viewport-top) + var(--native-viewport-height) - max(4rem, var(--native-viewport-top)) - 3rem));
+            }
+        }
+        .native-keyboard-open .keyboard-aware-modal { top: var(--native-viewport-top); bottom: var(--native-keyboard-bottom); }
+        .native-keyboard-open .keyboard-aware-modal > :first-child { max-height: 100%; overflow-y: auto; }
 
         #equationModal { padding: 12px 12px calc(12px + var(--math-keyboard-height)); }
         #equationModalPanel { width: min(100%, 26rem); max-height: 100%; overflow: auto; }
@@ -944,7 +956,7 @@
 
     <!-- Save modal background -->
     <div id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveTitle"
-        class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        class="keyboard-aware-modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
         <div class="relative bg-white rounded-lg shadow-lg p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto">
 
             <!-- X button -->
@@ -1126,7 +1138,7 @@
     </div>
 
     <!-- Goto modal background -->
-    <div id="gotoModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div id="gotoModal" class="keyboard-aware-modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
         <!-- Modal content -->
         <div x-transition class="relative bg-white rounded-lg shadow-lg p-6 max-w-md w-full">
 
@@ -1485,7 +1497,7 @@
     </section>
 
     <div id="equationModal" role="dialog" aria-modal="true" aria-labelledby="equationModalTitle"
-        class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        class="keyboard-aware-modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
         <div id="equationModalPanel" class="relative bg-white rounded-lg shadow-lg p-4">
             <div class="flex justify-between items-center mb-3">
                 <h2 id="equationModalTitle" class="text-lg font-semibold">Equation settings</h2>
@@ -1531,7 +1543,7 @@
     <!-- Cymatics Modal -->
     <div
         id="cymaticsModal"
-        class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[55] ">
+        class="keyboard-aware-modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[55]">
         <!-- Modal content -->
         <div
             x-transition
@@ -1763,7 +1775,7 @@
     </div>
 
     <div id="fractalModal" role="dialog" aria-modal="true" aria-labelledby="fractalModalTitle"
-        class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[55] px-3">
+        class="keyboard-aware-modal hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[55] px-3">
         <form id="fractalForm" class="relative bg-white rounded-lg shadow-lg p-5 max-w-md w-full max-h-[90dvh] overflow-auto">
             <button id="fractalModalClose" type="button" aria-label="Close fractal settings"
                 class="absolute top-3 right-3 text-xl font-bold text-gray-500 hover:text-gray-700">×</button>
@@ -4253,6 +4265,53 @@
         document.addEventListener('click', event => {
             if (isEquationEditor(event.target) || event.target.closest('#controlPanel')) trackEquationFocus(event);
         }, true);
+
+        const mobileInputMedia = matchMedia('(max-width: 767px), (pointer: coarse)');
+        const nativeTextField = 'input:is([type="text"], [type="number"], :not([type])):not([readonly], :disabled, [inputmode="none"]), textarea:not([readonly], :disabled, [inputmode="none"])';
+        const inputViewport = window.visualViewport;
+        let inputViewportFrame = 0;
+
+        function updateInputViewport() {
+            inputViewportFrame = 0;
+            const field = document.activeElement;
+            const root = document.documentElement;
+            const top = Math.max(0, inputViewport.offsetTop);
+            const bottom = top + inputViewport.height;
+            const inset = Math.max(0, root.clientHeight - bottom);
+            const editing = mobileInputMedia.matches && field?.matches(nativeTextField);
+            const occluded = editing && (top > 1 || inset > 1);
+            document.body.classList.toggle('native-keyboard-open', occluded);
+            if (!occluded) return;
+
+            root.style.setProperty('--native-viewport-top', `${top}px`);
+            root.style.setProperty('--native-viewport-height', `${inputViewport.height}px`);
+            root.style.setProperty('--native-keyboard-bottom', `${inset}px`);
+
+            // Scroll within the panel so moving the field into view does not pan the page.
+            const panel = field.closest('.sidebar-content, .keyboard-aware-modal > :first-child');
+            if (!panel) return;
+            const panelRect = panel.getBoundingClientRect();
+            const fieldRect = field.getBoundingClientRect();
+            const visibleTop = Math.max(top, panelRect.top) + 6;
+            const visibleBottom = Math.min(bottom, panelRect.bottom) - 6;
+            if (fieldRect.bottom > visibleBottom) panel.scrollTop += fieldRect.bottom - visibleBottom;
+            else if (fieldRect.top < visibleTop) panel.scrollTop -= visibleTop - fieldRect.top;
+        }
+
+        function scheduleInputViewportUpdate() {
+            if (!inputViewportFrame) inputViewportFrame = requestAnimationFrame(updateInputViewport);
+        }
+
+        if (inputViewport) {
+            inputViewport.addEventListener('resize', scheduleInputViewportUpdate);
+            inputViewport.addEventListener('scroll', scheduleInputViewportUpdate);
+            window.addEventListener('resize', scheduleInputViewportUpdate);
+            document.addEventListener('focusin', event => {
+                if (mobileInputMedia.matches && event.target.matches(nativeTextField)) hideEquationKeyboard();
+                scheduleInputViewportUpdate();
+            });
+            document.addEventListener('focusout', scheduleInputViewportUpdate);
+        }
 
         function editFromKey(editor, { insert, wrapStart, wrapEnd, append, caretOffset }) {
             const { start, end } = editorState(editor);
