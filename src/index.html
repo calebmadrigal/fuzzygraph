@@ -4351,11 +4351,7 @@
             if (!inputViewportFrame) inputViewportFrame = requestAnimationFrame(updateInputViewport);
         }
 
-        numericKeypad.addEventListener('pointerdown', event => {
-            if (event.target.closest('button')) event.preventDefault();
-        });
-        numericKeypad.addEventListener('click', event => {
-            const key = event.target.closest('button')?.dataset.numericKey;
+        function pressNumericKey(key) {
             const field = document.activeElement;
             if (!key || !field?.matches(numericField)) return;
             if (key === 'done') {
@@ -4367,6 +4363,27 @@
             // Native editing preserves the caret and partial decimals in number inputs.
             if (key === 'delete') document.execCommand('delete');
             else document.execCommand('insertText', false, key);
+        }
+
+        function keepNumericFieldFocused(event) {
+            if (event.target.closest('[data-numeric-key]')) event.preventDefault();
+        }
+
+        numericKeypad.addEventListener('pointerdown', keepNumericFieldFocused);
+        numericKeypad.addEventListener('mousedown', keepNumericFieldFocused);
+        // Consume the tap before the browser can move focus to the key and commit the field on blur.
+        numericKeypad.addEventListener('touchstart', keepNumericFieldFocused, { passive: false });
+        numericKeypad.addEventListener('touchend', event => {
+            const button = event.target.closest('[data-numeric-key]');
+            if (!button) return;
+            event.preventDefault();
+            const { clientX, clientY } = event.changedTouches[0];
+            if (document.elementFromPoint(clientX, clientY)?.closest('[data-numeric-key]') === button) {
+                pressNumericKey(button.dataset.numericKey);
+            }
+        }, { passive: false });
+        numericKeypad.addEventListener('click', event => {
+            pressNumericKey(event.target.closest('[data-numeric-key]')?.dataset.numericKey);
         });
         inputViewport?.addEventListener('resize', scheduleInputViewportUpdate);
         inputViewport?.addEventListener('scroll', scheduleInputViewportUpdate);

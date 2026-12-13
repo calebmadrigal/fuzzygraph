@@ -205,9 +205,14 @@ Make it where the FuzzyGraph logo is centered in mobile mode. Also make it where
 Make it where, in mobile mode, when the control panel has to move up (so the text area is visible), the graph isn't showing below it - make it where the panel extends up - doesn't just get moved up. Also make it where the numeric virtual keyboard is used for these text inputs. Bump to v5.0.7.
 
 
-## Prompt 29 (2026-12-13)
+## Prompt 30 (2026-12-13)
 
 In mobile mode, the standard numeric keyboard is appearing on text input fields (like the slider values) - make it where, instead, it is a custom virtual keyboard including the numbers, the negative sign, and the period.
+
+
+## Prompt 31 (2026-12-13)
+
+Now, in mobile mode, the virtual keyboard that pops up in the slider text inputs disappears whenever any key is pressed. Fix this.
 
 
 TODO:
