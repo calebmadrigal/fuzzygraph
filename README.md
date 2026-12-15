@@ -23,6 +23,16 @@ Use `./do_build.sh` to build the current app and its versioned page `dist/v5.htm
 
 Serve the complete `dist/` directory over HTTPS to support app installation and offline caching. For a local preview, use `./build_and_serve.sh` and open `http://localhost:8000`.
 
+## Cloudflare hosting
+
+The hosted Share dialog uses anonymous short links by default while online. The full link is available on request and is used by default offline or if shortening fails. Cloudflare Workers handles `POST /api/links` and `/s/*`, and D1 stores the short codes and full graph URLs. The regular build in `dist/` and downloaded HTML copies support full share URLs and local editing.
+
+Run `./run_local_with_cloudflare.sh` to build the hosted edition, apply the migrations to local D1, and open `http://127.0.0.1:8787`. Your `wrangler.jsonc` needs the `fuzzygraph_db` D1 binding and the `ASSETS` binding to `cloudflare/.assets/`. Workers Free includes D1 storage and request allowances sufficient for a small short-link service.
+
+Apply production schema changes with `npx wrangler d1 migrations apply fuzzygraph --remote`. Deploy the backend with `npx wrangler deploy`. The hosted frontend assets are built with `node cloudflare/build-assets.mjs` and can be published through the site's existing deployment.
+
+For local Worker tests, run `node --test tests/cloudflare.test.mjs` with Node 22.13 or newer.
+
 # Roadmap
 
 - [x] Backward compatibility for images and share links

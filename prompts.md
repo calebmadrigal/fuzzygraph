@@ -219,9 +219,18 @@ Now, in mobile mode, the virtual keyboard that pops up in the slider text inputs
 
 Add necessary additions to make FuzzyGraph a Progressive Web App. Bump to version 5.1.0.
 
+## Prompt 33 (2026-12-14)
+
+Add a url shortener service. Use cloudflare d1. Make it where, if online, share urls are short by default. If in offline mode, unshortened links should be shared.
+Bump to v5.2.0.
+
 
 
 TODO:
+
+* Build user system
+* Bulid short share url system
+* Remove delay for side bar controls, except text inputs.
 * Controls on grid/axis settings
 * Reflecting boundaries
 * Combine cymatics.art as FuzzyGraph / Cymatics

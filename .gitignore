@@ -8,6 +8,11 @@ __pycache__/
 
 # Distribution / packaging
 dist/
+cloudflare/.assets/
+.wrangler/
+.dev.vars
+.dev.vars.*
+/wrangler.jsonc
 .Python
 build/
 develop-eggs/

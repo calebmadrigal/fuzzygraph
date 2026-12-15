@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#1f2937">
+    <meta name="fuzzygraph-online" content="standalone">
     <link rel="manifest" data-pwa-href="./manifest.webmanifest">
     <link rel="apple-touch-icon" data-pwa-href="./apple-touch-icon.png">
     <title>Fuzzy Graph</title>
@@ -968,14 +969,17 @@
             <h2 class="text-xl font-semibold mb-4">Share</h2>
             <div class="w-full max-w-md p-4">
                 <div class="relative">
-                    <input type="text" readonly id="shareUrlInput"
+                    <input type="text" readonly id="shareUrlInput" aria-label="Share link"
                         class="w-full p-2 pr-20 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <button id="copyUrlButton"
-                        class="absolute right-1 top-1/2 -translate-y-1/2 bg-gray-800 text-white px-3 py-1 rounded-lg hover:bg-gray-700 transition duration-200">
+                        class="absolute right-1 top-1/2 -translate-y-1/2 bg-gray-800 text-white px-3 py-1 rounded-lg hover:bg-gray-700 disabled:opacity-50 transition duration-200">
                         Copy
                     </button>
 
                 </div>
+                <button type="button" id="useFullShareLink" class="mt-2 text-sm text-gray-600 underline" hidden>
+                    Use full link
+                </button>
                 <div id="copytooltip" style="display: none;">Copied!</div>
             </div>
         </div>
@@ -1858,6 +1862,7 @@
         import { animationPeriod, animationValue, createEquationParameterControls } from './js/equation_parameters.js';
         import { editExactValue } from './js/exact_slider.js';
         import { compactShareConfig, GRAPH_DEFAULTS } from './js/share_url.js';
+        import { shortenShareUrl } from '../cloudflare/online.mjs';
         import { even_video_dimensions, flight_video_plan, record_video, video_filename, video_plan } from './js/video.js';
         import { bindZoomFlight, flightDuration, flightState } from './js/zoom_flight.js';
         import { atom, map } from "nanostores";
@@ -1879,6 +1884,7 @@
         } from './js/cymatics.js';
 
         const offlineApp = document.documentElement.cloneNode(true);
+        offlineApp.querySelector('meta[name="fuzzygraph-online"]')?.remove();
         const pwaLinks = document.querySelectorAll('link[data-pwa-href]');
         offlineApp.querySelectorAll('link[data-pwa-href]').forEach(link => link.remove());
         if (pwaLinks.length && window.isSecureContext && ['http:', 'https:'].includes(location.protocol)) {
@@ -3150,7 +3156,6 @@
         document.getElementById("downloadFuzzyGraphBtn").addEventListener('click', () => downloadFuzzygraph());
 
         // TOP MENU EVENTS
-        showShareModal.listen((visible) => { document.getElementById('shareModal').classList.toggle('hidden', !visible); showURL(); });
         showHelpModal.listen((visible) => { document.getElementById('helpModal').classList.toggle('hidden', !visible); });
         showOpenModal.listen((visible) => { document.getElementById('openModal').classList.toggle('hidden', !visible); });
         showSaveModal.listen((visible) => {
@@ -3211,16 +3216,59 @@
         });
 
         // Share logic
-        function showURL() {
-            // setUrlFromParams();
-            // const shareURL = window.location.href;
-            const shareURL = getShareUrl();
-            document.getElementById('shareUrlInput').value = shareURL;
+        const shareUrlInput = document.getElementById('shareUrlInput');
+        const copyUrlButton = document.getElementById('copyUrlButton');
+        const useFullShareLink = document.getElementById('useFullShareLink');
+        const shortLinksEnabled = window.isSecureContext && /^https?:$/.test(location.protocol) &&
+            document.querySelector('meta[name="fuzzygraph-online"][content="enabled"]');
+        let fullShareUrl = '';
+        let useFullShareUrl = false;
+        let shareRequest;
+
+        function displayShareUrl(url) {
+            shareUrlInput.value = url;
+            shareUrlInput.placeholder = url ? '' : 'Creating short link…';
+            copyUrlButton.disabled = !url;
+            useFullShareLink.hidden = url === fullShareUrl;
         }
 
+        async function updateShareUrl() {
+            shareRequest?.abort();
+            shareRequest = undefined;
+            if (!fullShareUrl) return;
+
+            const fullUrl = fullShareUrl;
+            if (!shortLinksEnabled || !navigator.onLine || useFullShareUrl) {
+                displayShareUrl(fullUrl);
+                return;
+            }
+
+            const request = new AbortController();
+            shareRequest = request;
+            displayShareUrl('');
+            const timeout = setTimeout(() => request.abort(), 5000);
+            const url = await shortenShareUrl(fullUrl, request.signal).catch(() => fullUrl);
+            clearTimeout(timeout);
+            if (shareRequest !== request) return;
+            shareRequest = undefined;
+            displayShareUrl(url);
+        }
+
+        showShareModal.listen(visible => {
+            document.getElementById('shareModal').classList.toggle('hidden', !visible);
+            fullShareUrl = visible ? getShareUrl() : '';
+            useFullShareUrl = false;
+            updateShareUrl();
+        });
+        window.addEventListener('online', updateShareUrl);
+        window.addEventListener('offline', updateShareUrl);
+        useFullShareLink.addEventListener('click', () => {
+            useFullShareUrl = true;
+            updateShareUrl();
+        });
+
         function copyURL() {
-            const urlInput = document.getElementById('shareUrlInput');
-            urlInput.select();
+            shareUrlInput.select();
             try {
                 document.execCommand('copy');
             } catch (err) {
@@ -3228,12 +3276,12 @@
             }
         }
 
-        document.getElementById('copyUrlButton').addEventListener('click', () => { copyURL(); });
+        copyUrlButton.addEventListener('click', copyURL);
 
         // Small notification to show when the share url was copied
-        document.getElementById('shareUrlInput').addEventListener('copy', function (e) {
+        shareUrlInput.addEventListener('copy', () => {
             // Get input field position
-            const rect = document.getElementById('shareUrlInput').getBoundingClientRect();
+            const rect = shareUrlInput.getBoundingClientRect();
             const copytooltip = document.getElementById('copytooltip');
 
             // Position tooltip
