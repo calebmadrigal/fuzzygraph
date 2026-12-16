@@ -1009,6 +1009,10 @@
                 <p id="saveHtmlDescription" class="mt-2 text-sm text-gray-600" hidden>Save an offline copy of FuzzyGraph that opens with your current graph and settings.</p>
             </div>
 
+            <label class="block text-sm font-medium mb-4">Filename
+                <input id="imageFilename" type="text" class="mt-1 w-full border border-gray-300 rounded-md text-sm">
+            </label>
+
             <div id="flightHtmlOptions" class="mb-4 space-y-2" hidden>
                 <label id="includeRecordedFlightLabel" class="flex items-center gap-2 text-sm"><input type="checkbox" id="includeRecordedFlight"> Include recorded flight</label>
                 <label id="saveFlightAutoplayLabel" class="flex items-center gap-2 text-sm"><input type="checkbox" id="saveFlightAutoplay"> Replay automatically when opened</label>
@@ -2186,7 +2190,7 @@
         }
 
         // Save Image
-        async function saveImage(w=null, h=null, cX=null, cY=null, z=null, yH=null, filename=null) {
+        async function saveImage(filename = null, w = null, h = null, cX = null, cY = null, z = null, yH = null) {
             const fallbackW = canvas.width;
             const fallbackH = canvas.height;
 
@@ -2767,6 +2771,7 @@
 
         const saveType = document.getElementById('saveType');
         const saveButton = document.getElementById('saveImageButton');
+        const imageFilename = document.getElementById('imageFilename');
         const videoAnimation = document.getElementById('videoAnimation');
         const videoResolution = document.getElementById('videoResolution');
         const videoFps = document.getElementById('videoFps');
@@ -2870,6 +2875,7 @@
                 if (option.value.startsWith('flight-')) option.hidden = option.disabled = !flight.take;
             }
             saveFlightOptions();
+            imageFilename.parentElement.hidden = saveType.value !== 'image';
             document.getElementById('savePngOptions').hidden = isHtml;
             document.getElementById('saveVideoOptions').hidden = !isVideo;
             videoAnimation.parentElement.hidden = isFlightVideo();
@@ -2999,7 +3005,10 @@
         saveButton.addEventListener('click', () => {
             if (saveType.value === 'html' || saveType.value === 'flight-html') downloadFuzzygraph(htmlSaveConfig());
             else if (isVideoSave()) saveAnimationVideo();
-            else saveImage();
+            else {
+                const name = imageFilename.value.trim();
+                saveImage(name && !/\.png$/i.test(name) ? `${name}.png` : name);
+            }
         });
 
         function setMode(advancedMode) {
@@ -3139,6 +3148,7 @@
             document.getElementById('saveModal').classList.toggle('hidden', !visible);
             // Set default values in Save Modal form
             if (visible) {
+                imageFilename.value = getFilenameWithTimestamp('png');
                 saveWidth.set(canvas.width);
                 saveHeight.set(canvas.height);
                 const replay = flight.currentFrame();
@@ -4810,7 +4820,7 @@
             setConfigFromObj(config);
 
             if (params.has('download')) {
-                saveImage(...['w', 'h', 'xCenter', 'yCenter', 'zoom', 'yHeight', 'filename'].map(key => params.get(key)));
+                saveImage(...['filename', 'w', 'h', 'xCenter', 'yCenter', 'zoom', 'yHeight'].map(key => params.get(key)));
             }
         }
 

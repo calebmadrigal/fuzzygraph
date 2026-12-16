@@ -219,10 +219,23 @@ Now, in mobile mode, the virtual keyboard that pops up in the slider text inputs
 
 Add necessary additions to make FuzzyGraph a Progressive Web App. Bump to version 5.1.0.
 
-## Prompt 33 (2026-12-14)
+
+## Prompt 33 (2026-12-15)
 
 Add a url shortener service. Use cloudflare d1. Make it where, if online, share urls are short by default. If in offline mode, unshortened links should be shared.
 Bump to v5.2.0.
+
+
+## Prompt 34 (2026-12-15)
+
+It looks like in share links, the maxOverride is not being picked up. For example, this one has the maxOverride share link, but it is not loading. Fix this and check other variable to make sure they all work. Bump to v5.2.1.
+
+
+## Prompt 35 (2026-12-15)
+
+Add save filename to image save modal (like video and html). Bump to v5.2.2.
+
+
 
 
 
