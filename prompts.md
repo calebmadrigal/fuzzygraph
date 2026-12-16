@@ -254,6 +254,23 @@ That works, but it shows the Invalid Equation error text, and doesn't do the rep
 Make it wait as long as it takes to trigger the Invalid equation text. Right now, it does the replacement too quickly. Also, instead of doing the replacement, just use the special function behind the scenes to render the text instead of putting it into the equation box.
 
 
+## Prompt 38 (2026-12-16)
+
+Update the fuzzygraph examples page (src/examples.html). Add the same styled top navigation bar that is used in FuzzyGraph, but only have the logo (which should instead say "FuzzyGraph / Examples"), and a button on the far right that says "Open FuzzyGraph".
+
+Also update the example links by updating them to link to the latest version of FuzzyGraph (v5.html...). Make sure to adjust the parameters if need so that each example looks like the screenshot.
+
+Also add 2 new examples to the top: 
+
+https://www.fuzzygraph.com/s/9d2996f32f98
+* Julia set oscillation
+
+https://www.fuzzygraph.com/s/5a3de210bdcc
+* Mandelbrot Set twilight
+
+Use FuzzyGraph to save videos that are the same size as the other thumbnail images, and use these thumbnail videos on the exmaples page.
+
+
 
 TODO:
 

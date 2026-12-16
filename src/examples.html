@@ -2,137 +2,182 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FuzzyGraph Examples</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f2937">
+  <title>FuzzyGraph / Examples</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #111827; background: #fff; font-family: system-ui, sans-serif; }
+    header { position: sticky; top: 0; z-index: 1; height: 64px; color: #fff; background: #1f2937; }
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 100%;
+      padding-inline: clamp(12px, 2vw, 24px);
+    }
+    .fuzzygraph-logo {
+      margin: 0;
+      color: #fff;
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: clamp(18px, 3.5vw, 36px);
+      font-weight: 900;
+      white-space: nowrap;
+      filter: drop-shadow(0 0 2px #fffe) drop-shadow(0 0 5px #fffb) drop-shadow(0 0 11px #fff7);
+    }
+    .open-app {
+      padding: 8px 12px;
+      color: #e5e7eb;
+      border-radius: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .open-app:hover { color: #fff; background: #374151; }
+    a:focus-visible { outline: 2px solid #3b82f6; outline-offset: 3px; }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      max-width: 1440px;
+      margin-inline: auto;
+      padding: 24px;
+    }
+    .example { position: relative; display: block; aspect-ratio: 1; border-radius: 6px; }
+    .example img, .example video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      box-shadow: 0 1px 4px #0003;
+      background: #1f2937;
+    }
+    .caption {
+      position: absolute;
+      inset: auto 0 0;
+      padding: 20px 12px 10px;
+      border-radius: 0 0 6px 6px;
+      background: linear-gradient(transparent, #000c);
+      color: #fff;
+      font-size: clamp(12px, 1.65vw, 16px);
+      font-weight: 600;
+    }
+    @media (max-width: 420px) {
+      .fuzzygraph-logo { font-size: clamp(14px, 4.2vw, 18px); }
+      .open-app { padding-inline: 8px; font-size: 13px; }
+      .gallery { padding: 16px; }
+    }
+    @media (min-width: 640px) {
+      .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+    }
+    @media (min-width: 768px) {
+      .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+    }
+  </style>
 </head>
-<body class="bg-white text-gray-900">
-  <div class="container mx-auto p-6 mt-8">
-    <!-- Responsive square image grid -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-8">
-      <a href="https://fuzzygraph.com/v1.html?equation=y%3Dx&fuzzyLevel=92&colorMap=Spectral&invertColor=false&xCenter=0&yCenter=0&yHeight=6&showAxes=true" class="block aspect-square">
-        <img src="/images/fuzzygraph_examples/line_spectral.png"
-             alt="Line Spectral" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=x%5E2%2By%5E2%3D2&fuzzyLevel=90&colorMap=plasma&invertColor=true&xCenter=0&yCenter=0&yHeight=6&showAxes=true" class="block aspect-square">
-        <img src="/images/fuzzygraph_examples/circle_plasma.png"
-             alt="Circle Plasma" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=y%3Dx%5E2&fuzzyLevel=72&colorMap=viridis&invertColor=true&xCenter=0.010973936899862823&yCenter=0.2962962962962963&yHeight=2.6666666666666665&showAxes=true">
-        <img src="/images/fuzzygraph_examples/parabola_viridis.png"
-             alt="Parabola Viridis" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v3.html?equation=1.0*sin%281.0*2*pi*%28%28x-%280.0031853068429330534%29%29%5E2%2B%28y-%283.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B0.0%29%2F%281.0*2*pi*%28%28x-%280.0031853068429330534%29%29%5E2%2B%28y-%283.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0*sin%281.0*2*pi*%28%28x-%28-3.4656931702028784%29%29%5E2%2B%28y-%28-1.9972408092188392%29%29%5E2%29%5E%281%2F2%29%2B0.0%29%2F%281.0*2*pi*%28%28x-%28-3.4656931702028784%29%29%5E2%2B%28y-%28-1.9972408092188392%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0*sin%281.0*2*pi*%28%28x-%283.462507863359944%29%29%5E2%2B%28y-%28-2.0027579225084984%29%29%5E2%29%5E%281%2F2%29%2B0.0%29%2F%281.0*2*pi*%28%28x-%283.462507863359944%29%29%5E2%2B%28y-%28-2.0027579225084984%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%3D0&fuzzyLevel=50&colorMap=plasma&invertColor=true&xCenter=0.24795918367347003&yCenter=0.11020408163265394&yHeight=20.25&showAxes=false&advancedMode=true&minOverride=1.1694515032248157e-16&maxOverride=1">
-        <img src="/images/fuzzygraph_examples/triwavicle.png"
-             alt="Tri wavicles"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=y%3Dx%5E3-2x&fuzzyLevel=82&colorMap=rainbow&invertColor=true&xCenter=0&yCenter=0&yHeight=6&showAxes=true">
-        <img src="/images/fuzzygraph_examples/cubic_rainbow.png"
-             alt="Cubic Rainbow" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=y%3Dx%2F%28x%5E2%2By%5E2%29&fuzzyLevel=85&colorMap=gnuplot2&invertColor=true&xCenter=0&yCenter=0&yHeight=2.6666666666666665&showAxes=true">
-        <img src="/images/fuzzygraph_examples/quasarequation_gnuplot2.png"
-             alt="Quasar Equation" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v4.html?equation=%28x%5E2%2By%5E2-1%29*%28x%5E2%2B%28y%2B1%29%5E2-1%29*%28x%5E2%2B%28y-1%29%5E2-1%29*%28%28x%2B0.866%29%5E2%2B%28y%2B0.5%29%5E2-1%29*%28%28x%2B0.866%29%5E2%2B%28y-0.5%29%5E2-1%29*%28%28x-0.866%29%5E2%2B%28y%2B0.5%29%5E2-1%29*%28%28x-0.866%29%5E2%2B%28y-0.5%29%5E2-1%29%3D0&max_iterations=1000&threshold=100&fuzzyLevel=2&colorMap=binary&reverseColor=false&invertColor=false&colorStart=0&colorCycles=1&xCenter=0&yCenter=0&zoom=1&rotationDegrees=0&showAxes=false&advancedMode=true&minOverride=1.183414188685335e-15&maxOverride=10000000&version=4">
-        <img src="/images/fuzzygraph_examples/seed_of_life_bw.png"
-             alt="Seed of life bw"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v4.html?equation=rotate%28julia%28max_iterations%3D1000%2Cthreshold%3D100%2Cc_re%3D-0.796%2Cc_im%3D0.185%29%2C90%29&max_iterations=1000&threshold=100&fuzzyLevel=30&colorMap=gnuplot2&reverseColor=false&invertColor=false&colorStart=40&colorCycles=0.9&xCenter=-0.09957498482088638&yCenter=-0.5182186841769922&zoom=17.0859375&rotationDegrees=90&showAxes=false&advancedMode=true&minOverride=4&maxOverride=257&version=4">
-        <img src="/images/fuzzygraph_examples/julia_spiral1.png"
-             alt="Julia spiral 1"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=y%3Dsin%287x%29&fuzzyLevel=82&colorMap=viridis&invertColor=true&xCenter=0&yCenter=0&yHeight=6&showAxes=true">
-        <img src="/images/fuzzygraph_examples/sine_viridis.png"
-             alt="Sine Viridis" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=%281%2F%28x%5E2%2B%28y-1%29%5E2-1%29+%2F+%0A%28x%5E2%2B%28y%2B1%29%5E2-1%29+%2F%0A%28%28x%2B0.866%29%5E2+%2B+%28y%2B.5%29%5E2-1%29%2F%0A%28%28x%2B0.866%29%5E2+%2B+%28y-.5%29%5E2-1%29%2F%0A%28%28x-0.866%29%5E2+%2B+%28y%2B.5%29%5E2-1%29%2F%0A%28%28x-0.866%29%5E2+%2B+%28y-.5%29%5E2-1%29%29%5E%281%2F8%29+%3D+0&fuzzyLevel=32&colorMap=rainbow&invertColor=false&xCenter=0&yCenter=0&yHeight=6&showAxes=false" class="block aspect-square">
-        <img src="/images/fuzzygraph_examples/seedoflife_rainbow.png"
-             alt="Seed of Life Rainbow" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=y%3Dceil%2814*sin%28.1x%29%2Bsin%28y%29%29&fuzzyLevel=96&colorMap=Spectral&invertColor=false&xCenter=0&yCenter=0&yHeight=9&showAxes=false" class="block aspect-square">
-        <img src="/images/fuzzygraph_examples/ceil_spectral.png"
-             alt="Ceil Spectral" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v4.html?equation=rotate%28julia%28max_iterations%3D1000%2Cthreshold%3D100%2Cc_re%3D-1.2%2Cc_im%3D-.3%29%2C90%29&max_iterations=1000&threshold=100&fuzzyLevel=30&colorMap=gnuplot2&reverseColor=false&invertColor=false&colorStart=0&colorCycles=1&xCenter=0.1096214867601438&yCenter=-0.9328968376550905&zoom=3.375&rotationDegrees=90&showAxes=false&advancedMode=true&minOverride=4&maxOverride=99&version=4">
-        <img src="/images/fuzzygraph_examples/julia_lightning1.png"
-             alt="Julia lightning"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=x+%2F+%28x%5E2+%2B+y%5E2+-+1%29+%3D+0&fuzzyLevel=90&colorMap=plasma&invertColor=true&xCenter=0&yCenter=0&yHeight=4&showAxes=false">
-        <img src="/images/fuzzygraph_examples/phi_inferno.png"
-             alt="Phi Inferno" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=y%3Dsin%285x%29%2Fx&fuzzyLevel=90&colorMap=cool&invertColor=false&xCenter=0.01226158038147139&yCenter=1.5326975476839237&yHeight=9&showAxes=true">
-        <img src="/images/fuzzygraph_examples/sinc_cool.png"
-             alt="Sinc Cool" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=%28x%5E2%2B%28y-.5%29%5E2-1%29%28x%5E2%2B%28y%2B.5%29%5E2-1%29%3D0&fuzzyLevel=62&colorMap=magma&invertColor=true&xCenter=0&yCenter=0&yHeight=4&showAxes=true">
-        <img src="/images/fuzzygraph_examples/twocircles_magma.png"
-             alt="Two Circles Magma" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v3.html?equation=1.0*sin%281.0*2*pi*%28%28x-%280.0031853068429330534%29%29%5E2%2B%28y-%283.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0*2*pi*%28%28x-%280.0031853068429330534%29%29%5E2%2B%28y-%283.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0*sin%281.0*2*pi*%28%28x-%28-3.462507863359944%29%29%5E2%2B%28y-%282.002757922508498%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0*2*pi*%28%28x-%28-3.462507863359944%29%29%5E2%2B%28y-%282.002757922508498%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0*sin%281.0*2*pi*%28%28x-%28-3.4656931702028784%29%29%5E2%2B%28y-%28-1.9972408092188392%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0*2*pi*%28%28x-%28-3.4656931702028784%29%29%5E2%2B%28y-%28-1.9972408092188392%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0*sin%281.0*2*pi*%28%28x-%28-0.003185306842932655%29%29%5E2%2B%28y-%28-3.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0*2*pi*%28%28x-%28-0.003185306842932655%29%29%5E2%2B%28y-%28-3.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0*sin%281.0*2*pi*%28%28x-%283.462507863359944%29%29%5E2%2B%28y-%28-2.0027579225084984%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0*2*pi*%28%28x-%283.462507863359944%29%29%5E2%2B%28y-%28-2.0027579225084984%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0*sin%281.0*2*pi*%28%28x-%283.4656931702028766%29%29%5E2%2B%28y-%281.9972408092188418%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0*2*pi*%28%28x-%283.4656931702028766%29%29%5E2%2B%28y-%281.9972408092188418%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%3D0&fuzzyLevel=30&colorMap=afmhot&invertColor=true&xCenter=0&yCenter=0&yHeight=20.25&showAxes=false&advancedMode=true&minOverride=0&maxOverride=1">
-        <img src="/images/fuzzygraph_examples/hex_fire_waves.png"
-             alt="Hex Fire Waves"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=x%2F%28x%5E2%2By%5E2%29%3D%28y-1%29%2F%28x%5E2%2By%5E2%29&fuzzyLevel=75&colorMap=plasma&invertColor=true&xCenter=0.7111716621253407&yCenter=-0.3978201634877384&yHeight=4&showAxes=true">
-        <img src="/images/fuzzygraph_examples/lineblackhole_plasma.png"
-             alt="Line and Black Hole Plasma" 
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=0+%3D+%28cos%28%283.14%2F2%29+*+%28x%5E2%2B%28y%2B10%29%5E2%29%5E%281%2F2%29+%2B0%29+%2F+%28x%5E2%2B%28y%2B10%29%5E2%29%5E%281%2F2%29+*+cos%28%283.14%2F2%29+*+%28x%5E2%2B%28y-10%29%5E2%29%5E%281%2F2%29+%2B+0%29+%2F+%28x%5E2%2B%28y-10%29%5E2%29%5E%281%2F2%29%29%5E%281%2F3.5%29&fuzzyLevel=7&colorMap=rainbow&invertColor=false&xCenter=0&yCenter=0&yHeight=45.5625&showAxes=false">
-        <img src="/images/fuzzygraph_examples/thunderbird_rainbow.png"
-             alt="Thunderbird Rainbow"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=r%3D2-2sin%28t%29%2Bsin%28t%29+*+sqrt%28abs%28cos%28t%29%29%29+%2F+%28sin%28t%29+%2B+1.4%29&fuzzyLevel=77&colorMap=inferno&invertColor=true&xCenter=0&yCenter=-1.7333333333333334&yHeight=6&showAxes=false">
-        <img src="/images/fuzzygraph_examples/heart_inferno.png"
-             alt="Heart Inferno"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=r%3Dcos%282t%29&fuzzyLevel=77&colorMap=inferno&invertColor=true&xCenter=0&yCenter=0&yHeight=2.6666666666666665&showAxes=false">
-        <img src="/images/fuzzygraph_examples/infinity_inferno.png"
-             alt="Infinity Inferno"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v1.html?equation=0+%3D+%28x%5E2%2By%5E2-2%29%281x-y%29&fuzzyLevel=63&colorMap=inferno&invertColor=true&xCenter=0&yCenter=0&yHeight=6&showAxes=true">
-        <img src="/images/fuzzygraph_examples/blackhole_inferno.png"
-             alt="Blackhole Inferno"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v3.html?equation=10.0*sin%280.2*2*pi*%28%28x-%280.015926534214665267%29%29%5E2%2B%28y-%2819.999993658636694%29%29%5E2%29%5E%281%2F2%29%2B0.0%29%2F%280.2*2*pi*%28%28x-%280.015926534214665267%29%29%5E2%2B%28y-%2819.999993658636694%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B10.0*sin%280.2*2*pi*%28%28x-%28-0.015926534214663272%29%29%5E2%2B%28y-%28-19.999993658636694%29%29%5E2%29%5E%281%2F2%29%2B0.0%29%2F%280.2*2*pi*%28%28x-%28-0.015926534214663272%29%29%5E2%2B%28y-%28-19.999993658636694%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%3D0&fuzzyLevel=50&colorMap=plasma&invertColor=true&xCenter=0&yCenter=0&yHeight=102.515625&showAxes=false&advancedMode=true&minOverride=7.796343354832106e-16&maxOverride=8">
-        <img src="/images/fuzzygraph_examples/dipole.png"
-             alt="Dipole"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v4.html?equation=rotate%28mandelbrot%28max_iterations%3D1000%2Cthreshold%3D100%29%2C-90%29&max_iterations=1000&threshold=100&fuzzyLevel=30&colorMap=hsv&reverseColor=false&invertColor=false&colorStart=180&colorCycles=13&xCenter=2.361512319026815e-9&yCenter=1.7492891262633685&zoom=6000000&rotationDegrees=-90&showAxes=false&advancedMode=true&minOverride=4&maxOverride=999&version=4">
-        <img src="/images/fuzzygraph_examples/mandelbrot_fcenter_fuzzygraph.png"
-             alt="Mandelbrot fcenter"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
-      <a href="https://fuzzygraph.com/v4.html?equation=julia%28max_iterations%3D1000%2Cthreshold%3D100%2Cc_re%3D-0.796%2Cc_im%3D0.185%29&max_iterations=1000&threshold=100&fuzzyLevel=30&colorMap=Spectral&reverseColor=false&invertColor=false&colorStart=0&colorCycles=1&xCenter=0.15602810824663194&yCenter=0.26891727476498095&zoom=191751.0592328841&rotationDegrees=0&showAxes=false&advancedMode=true&minOverride=198&maxOverride=441&version=4">
-        <img src="/images/fuzzygraph_examples/julia_burst.png"
-             alt="Julia spiral 1"
-             class="w-full h-full object-cover rounded shadow">
-      </a>
+<body>
+  <header>
+    <nav aria-label="Main navigation">
+      <h1 class="fuzzygraph-logo">FuzzyGraph / Examples</h1>
+      <a class="open-app" href="./v5.html">Open FuzzyGraph</a>
+    </nav>
+  </header>
 
-    </div>
-  </div>
+  <main class="gallery" aria-label="FuzzyGraph examples">
+    <a class="example" href="https://www.fuzzygraph.com/s/9d2996f32f98">
+      <video src="./images/fuzzygraph_examples/julia-set-oscillation.mp4" width="512" height="512" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+      <span class="caption">Julia set oscillation</span>
+    </a>
+    <a class="example" href="https://www.fuzzygraph.com/s/5a3de210bdcc">
+      <video src="./images/fuzzygraph_examples/mandelbrot-set-twilight.mp4" width="512" height="512" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+      <span class="caption">Mandelbrot Set twilight</span>
+    </a>
+    <a class="example" href="./v5.html?equation=max%280%2C1-max%280%2C%286-abs%28%28y%29-%28x%29%29%29%2F6%29%5E7%29%3D0&amp;colorMap=Spectral&amp;fuzzyLevel=100&amp;reverseColor=false&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=1&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1">
+      <img src="./images/fuzzygraph_examples/line_spectral.png" alt="Line Spectral" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=max%280%2C1-max%280%2C%2815.9297562-abs%28%28x%5E2%2By%5E2%29-%282%29%29%29%2F15.9296265%29%5E21%29%3D0&amp;colorMap=plasma&amp;fuzzyLevel=100&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=1&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1">
+      <img src="./images/fuzzygraph_examples/circle_plasma.png" alt="Circle Plasma" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=y%3Dx%5E2&amp;colorMap=viridis&amp;fuzzyLevel=35&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0.010973936899862823&amp;yCenter=0.2962962962962963&amp;zoom=2.25&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=0.50023">
+      <img src="./images/fuzzygraph_examples/parabola_viridis.png" alt="Parabola Viridis" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=1.0%2Asin%281.0%2A2%2Api%2A%28%28x-%280.0031853068429330534%29%29%5E2%2B%28y-%283.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B0.0%29%2F%281.0%2A2%2Api%2A%28%28x-%280.0031853068429330534%29%29%5E2%2B%28y-%283.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0%2Asin%281.0%2A2%2Api%2A%28%28x-%28-3.4656931702028784%29%29%5E2%2B%28y-%28-1.9972408092188392%29%29%5E2%29%5E%281%2F2%29%2B0.0%29%2F%281.0%2A2%2Api%2A%28%28x-%28-3.4656931702028784%29%29%5E2%2B%28y-%28-1.9972408092188392%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0%2Asin%281.0%2A2%2Api%2A%28%28x-%283.462507863359944%29%29%5E2%2B%28y-%28-2.0027579225084984%29%29%5E2%29%5E%281%2F2%29%2B0.0%29%2F%281.0%2A2%2Api%2A%28%28x-%283.462507863359944%29%29%5E2%2B%28y-%28-2.0027579225084984%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%3D0&amp;colorMap=plasma&amp;fuzzyLevel=47&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0.24795918367347003&amp;yCenter=0.11020408163265394&amp;zoom=0.2962962962962963&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=3.3">
+      <img src="./images/fuzzygraph_examples/triwavicle.png" alt="Tri wavicles" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=max%280%2C1-max%280%2C%2823.8479652-abs%28%28y%29-%28x%5E3-2x%29%29%29%2F23.8478892%29%5E37%29%3D0&amp;colorMap=rainbow&amp;fuzzyLevel=100&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=1&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1">
+      <img src="./images/fuzzygraph_examples/cubic_rainbow.png" alt="Cubic Rainbow" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=max%280%2C1-max%280%2C%28100-abs%28%28y%29-%28x%2F%28x%5E2%2By%5E2%29%29%29%29%2F99.9999758%29%5E51%29%3D0&amp;colorMap=gnuplot2&amp;fuzzyLevel=100&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=2.25&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1">
+      <img src="./images/fuzzygraph_examples/quasarequation_gnuplot2.png" alt="Quasar Equation" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=%28x%5E2%2By%5E2-1%29%2A%28x%5E2%2B%28y%2B1%29%5E2-1%29%2A%28x%5E2%2B%28y-1%29%5E2-1%29%2A%28%28x%2B0.866%29%5E2%2B%28y%2B0.5%29%5E2-1%29%2A%28%28x%2B0.866%29%5E2%2B%28y-0.5%29%5E2-1%29%2A%28%28x-0.866%29%5E2%2B%28y%2B0.5%29%5E2-1%29%2A%28%28x-0.866%29%5E2%2B%28y-0.5%29%5E2-1%29%3D0&amp;colorMap=binary&amp;fuzzyLevel=2&amp;reverseColor=false&amp;invertColor=false&amp;colorStart=0&amp;colorCycles=1&amp;xCenter=0&amp;yCenter=0&amp;zoom=1&amp;rotationDegrees=0&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=1.183414188685335e-15&amp;maxOverride=10000000&amp;max_iterations=1000&amp;threshold=100">
+      <img src="./images/fuzzygraph_examples/seed_of_life_bw.png" alt="Seed of life bw" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=rotate%28julia%28max_iterations%3D1000%2Cthreshold%3D100%2Cc_re%3D-0.796%2Cc_im%3D0.185%29%2C90%29&amp;colorMap=gnuplot2&amp;fuzzyLevel=30&amp;reverseColor=false&amp;invertColor=false&amp;colorStart=36&amp;colorCycles=0.9&amp;xCenter=-0.09957498482088638&amp;yCenter=-0.5182186841769922&amp;zoom=17.0859375&amp;rotationDegrees=90&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=4&amp;maxOverride=185&amp;max_iterations=1000&amp;threshold=100">
+      <img src="./images/fuzzygraph_examples/julia_spiral1.png" alt="Julia spiral 1" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=y%3Dsin%287x%29&amp;colorMap=viridis&amp;fuzzyLevel=35&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=1&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=1e-05&amp;maxOverride=0.70486">
+      <img src="./images/fuzzygraph_examples/sine_viridis.png" alt="Sine Viridis" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=max%280%2C1-max%280%2C%28100-abs%28%28max%280%2C1%2F%28x%5E2%2B%28y-1%29%5E2-1%29+%2F+%0A%28x%5E2%2B%28y%2B1%29%5E2-1%29+%2F%0A%28%28x%2B0.866%29%5E2+%2B+%28y%2B.5%29%5E2-1%29%2F%0A%28%28x%2B0.866%29%5E2+%2B+%28y-.5%29%5E2-1%29%2F%0A%28%28x-0.866%29%5E2+%2B+%28y%2B.5%29%5E2-1%29%2F%0A%28%28x-0.866%29%5E2+%2B+%28y-.5%29%5E2-1%29%29%5E%281%2F8%29%29-%280%29%29%29%2F99.88%29%5E137%29%3D0&amp;colorMap=rainbow&amp;fuzzyLevel=100&amp;reverseColor=false&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=1&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1">
+      <img src="./images/fuzzygraph_examples/seedoflife_rainbow.png" alt="Seed of Life Rainbow" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=max%280%2C1-max%280%2C%2810-abs%28%28y%29-%28ceil%2814%2Asin%28.1x%29%2Bsin%28y%29%29%29%29%29%2F10%29%5E7%29%3D0&amp;colorMap=Spectral&amp;fuzzyLevel=100&amp;reverseColor=false&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=0.6666666666666666&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1">
+      <img src="./images/fuzzygraph_examples/ceil_spectral.png" alt="Ceil Spectral" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=rotate%28julia%28max_iterations%3D1000%2Cthreshold%3D100%2Cc_re%3D-1.2%2Cc_im%3D-.3%29%2C90%29&amp;colorMap=gnuplot2&amp;fuzzyLevel=30&amp;reverseColor=false&amp;invertColor=false&amp;colorStart=0&amp;colorCycles=1&amp;xCenter=0.1096214867601438&amp;yCenter=-0.9328968376550905&amp;zoom=3.375&amp;rotationDegrees=90&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=4&amp;maxOverride=99&amp;max_iterations=1000&amp;threshold=100">
+      <img src="./images/fuzzygraph_examples/julia_lightning1.png" alt="Julia lightning" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=max%280%2C1-max%280%2C%28100-abs%28%28x+%2F+%28x%5E2+%2B+y%5E2+-+1%29%29-%280%29%29%29%2F99.9986911%29%5E47%29%3D0&amp;colorMap=inferno&amp;fuzzyLevel=100&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=1.5&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1">
+      <img src="./images/fuzzygraph_examples/phi_inferno.png" alt="Phi Inferno" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=y%3Dsin%285x%29%2Fx&amp;colorMap=cool&amp;fuzzyLevel=35&amp;reverseColor=false&amp;invertColor=false&amp;xCenter=0.01226158038147139&amp;yCenter=1.5326975476839237&amp;zoom=0.6666666666666666&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=1e-05&amp;maxOverride=1.1369">
+      <img src="./images/fuzzygraph_examples/sinc_cool.png" alt="Sinc Cool" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=max%280%2C1-max%280%2C%2848.1264038-abs%28%28%28x%5E2%2B%28y-.5%29%5E2-1%29%28x%5E2%2B%28y%2B.5%29%5E2-1%29%29-%280%29%29%29%2F48.1263967%29%5E77%29%3D0&amp;colorMap=magma&amp;fuzzyLevel=100&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=1.5&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1">
+      <img src="./images/fuzzygraph_examples/twocircles_magma.png" alt="Two Circles Magma" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=1.0%2Asin%281.0%2A2%2Api%2A%28%28x-%280.0031853068429330534%29%29%5E2%2B%28y-%283.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0%2A2%2Api%2A%28%28x-%280.0031853068429330534%29%29%5E2%2B%28y-%283.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0%2Asin%281.0%2A2%2Api%2A%28%28x-%28-3.462507863359944%29%29%5E2%2B%28y-%282.002757922508498%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0%2A2%2Api%2A%28%28x-%28-3.462507863359944%29%29%5E2%2B%28y-%282.002757922508498%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0%2Asin%281.0%2A2%2Api%2A%28%28x-%28-3.4656931702028784%29%29%5E2%2B%28y-%28-1.9972408092188392%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0%2A2%2Api%2A%28%28x-%28-3.4656931702028784%29%29%5E2%2B%28y-%28-1.9972408092188392%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0%2Asin%281.0%2A2%2Api%2A%28%28x-%28-0.003185306842932655%29%29%5E2%2B%28y-%28-3.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0%2A2%2Api%2A%28%28x-%28-0.003185306842932655%29%29%5E2%2B%28y-%28-3.9999987317273384%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0%2Asin%281.0%2A2%2Api%2A%28%28x-%283.462507863359944%29%29%5E2%2B%28y-%28-2.0027579225084984%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0%2A2%2Api%2A%28%28x-%283.462507863359944%29%29%5E2%2B%28y-%28-2.0027579225084984%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B1.0%2Asin%281.0%2A2%2Api%2A%28%28x-%283.4656931702028766%29%29%5E2%2B%28y-%281.9972408092188418%29%29%5E2%29%5E%281%2F2%29%2B3.14%29%2F%281.0%2A2%2Api%2A%28%28x-%283.4656931702028766%29%29%5E2%2B%28y-%281.9972408092188418%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%3D0&amp;colorMap=afmhot&amp;fuzzyLevel=27&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=0.2962962962962963&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1.4">
+      <img src="./images/fuzzygraph_examples/hex_fire_waves.png" alt="Hex Fire Waves" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=max%280%2C1-max%280%2C%28100-abs%28%28x%2F%28x%5E2%2By%5E2%29%29-%28%28y-1%29%2F%28x%5E2%2By%5E2%29%29%29%29%2F100%29%5E51%29%3D0&amp;colorMap=plasma&amp;fuzzyLevel=100&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=1.5&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1">
+      <img src="./images/fuzzygraph_examples/lineblackhole_plasma.png" alt="Line and Black Hole Plasma" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=0%3Dmax%280%2Ccos%28%283.14%2F2%29+%2A+%28x%5E2%2B%28y%2B10%29%5E2%29%5E%281%2F2%29+%2B0%29+%2F+%28x%5E2%2B%28y%2B10%29%5E2%29%5E%281%2F2%29+%2A+cos%28%283.14%2F2%29+%2A+%28x%5E2%2B%28y-10%29%5E2%29%5E%281%2F2%29+%2B+0%29+%2F+%28x%5E2%2B%28y-10%29%5E2%29%5E%281%2F2%29%29%5E%281%2F1.5%29&amp;colorMap=rainbow&amp;fuzzyLevel=65&amp;reverseColor=false&amp;invertColor=false&amp;colorStart=0&amp;xCenter=0&amp;yCenter=0&amp;zoom=0.14285714285714285&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=0.038">
+      <img src="./images/fuzzygraph_examples/thunderbird_rainbow.png" alt="Thunderbird Rainbow" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=r%3D2-2sin%28t%29%2Bsin%28t%29+%2A+sqrt%28abs%28cos%28t%29%29%29+%2F+%28sin%28t%29+%2B+1.4%29&amp;colorMap=inferno&amp;fuzzyLevel=75&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=-1.7333333333333334&amp;zoom=1&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=2.2481">
+      <img src="./images/fuzzygraph_examples/heart_inferno.png" alt="Heart Inferno" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=r%3Dcos%282t%29&amp;colorMap=inferno&amp;fuzzyLevel=35&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=2.25&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=1e-05&amp;maxOverride=0.30402">
+      <img src="./images/fuzzygraph_examples/infinity_inferno.png" alt="Infinity Inferno" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=max%280%2C1-max%280%2C%2895.391861-abs%28%280%29-%28%28x%5E2%2By%5E2-2%29%281x-y%29%29%29%29%2F95.391861%29%5E45%29%3D0&amp;colorMap=inferno&amp;fuzzyLevel=100&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=1&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=1">
+      <img src="./images/fuzzygraph_examples/blackhole_inferno.png" alt="Blackhole Inferno" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=10.0%2Asin%280.2%2A2%2Api%2A%28%28x-%280.015926534214665267%29%29%5E2%2B%28y-%2819.999993658636694%29%29%5E2%29%5E%281%2F2%29%2B0.0%29%2F%280.2%2A2%2Api%2A%28%28x-%280.015926534214665267%29%29%5E2%2B%28y-%2819.999993658636694%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%2B10.0%2Asin%280.2%2A2%2Api%2A%28%28x-%28-0.015926534214663272%29%29%5E2%2B%28y-%28-19.999993658636694%29%29%5E2%29%5E%281%2F2%29%2B0.0%29%2F%280.2%2A2%2Api%2A%28%28x-%28-0.015926534214663272%29%29%5E2%2B%28y-%28-19.999993658636694%29%29%5E2%29%5E%281%2F2%29%2B1e-6%29%3D0&amp;colorMap=plasma&amp;fuzzyLevel=44&amp;reverseColor=true&amp;invertColor=false&amp;xCenter=0&amp;yCenter=0&amp;zoom=0.05852766346593507&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=0&amp;maxOverride=13.2">
+      <img src="./images/fuzzygraph_examples/dipole.png" alt="Dipole" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=rotate%28mandelbrot%28max_iterations%3D1000%2Cthreshold%3D100%29%2C-90%29&amp;colorMap=hsv&amp;fuzzyLevel=30&amp;reverseColor=false&amp;invertColor=false&amp;colorStart=192&amp;colorCycles=13&amp;xCenter=2.361512319026815e-09&amp;yCenter=1.7492891262633685&amp;zoom=6000000&amp;rotationDegrees=-90&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=4&amp;maxOverride=1005&amp;max_iterations=1000&amp;threshold=100">
+      <img src="./images/fuzzygraph_examples/mandelbrot_fcenter_fuzzygraph.png" alt="Mandelbrot fcenter" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+    <a class="example" href="./v5.html?equation=julia%28max_iterations%3D1000%2Cthreshold%3D100%2Cc_re%3D-0.796%2Cc_im%3D0.185%29&amp;colorMap=Spectral&amp;fuzzyLevel=30&amp;reverseColor=false&amp;invertColor=false&amp;colorStart=0&amp;colorCycles=1&amp;xCenter=0.15602810824663194&amp;yCenter=0.26891727476498095&amp;zoom=191751.0592328841&amp;rotationDegrees=0&amp;showAxes=false&amp;advancedMode=true&amp;minOverride=198&amp;maxOverride=400&amp;max_iterations=1000&amp;threshold=100">
+      <img src="./images/fuzzygraph_examples/julia_burst.png" alt="Julia Burst" width="512" height="512" loading="lazy" decoding="async">
+    </a>
+  </main>
+
+  <script>
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const thumbnails = document.querySelectorAll('.example video');
+    function syncThumbnailPlayback() {
+      for (const video of thumbnails) {
+        if (reducedMotion.matches) video.pause();
+        else video.play().catch(() => {});
+      }
+    }
+    reducedMotion.addEventListener('change', syncThumbnailPlayback);
+    syncThumbnailPlayback();
+  </script>
 </body>
 </html>
-
