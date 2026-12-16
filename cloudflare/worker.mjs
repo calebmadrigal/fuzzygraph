@@ -55,12 +55,14 @@ async function createShortLink(request, env, origin) {
         throw new RequestError(400, 'Invalid FuzzyGraph share URL.');
     }
     const destination = target.pathname + target.search;
+    const creatorIp = request.headers.get('CF-Connecting-IP') || null;
     const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => byte.toString(16).padStart(2, '0')).join('');
     const db = env.fuzzygraph_db;
     const [, lookup] = await db.batch([
-        db.prepare(`INSERT INTO short_links (id, path)
-            SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM short_links WHERE path = ?)
-            ON CONFLICT(id) DO NOTHING`).bind(id, destination, destination),
+        db.prepare(`INSERT INTO short_links (id, path, creator_ip, created_at)
+            SELECT ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            WHERE NOT EXISTS (SELECT 1 FROM short_links WHERE path = ?)
+            ON CONFLICT(id) DO NOTHING`).bind(id, destination, creatorIp, destination),
         db.prepare('SELECT id FROM short_links WHERE path = ? ORDER BY id LIMIT 1').bind(destination),
     ]);
     const link = lookup.results[0];

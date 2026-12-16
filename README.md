@@ -7,7 +7,7 @@
 - Visualizes graphs as colorful gradients, with weighted equation rows and Multiply, Overlay, Intersection, and Addition combine modes.
 - FuzzyGraph is a [Single-File Web App](https://gods.art/articles/single_file_web_apps.html) - a single fully self-contained HTML file (with no external dependencies) which can downloaded and run offline
 - Install the hosted FuzzyGraph app from a compatible browser on desktop or mobile. Open it once online to cache the app for offline use.
-- No sign-ups or user tracking (no cookies, no analytics code, etc)
+- No sign-ups, cookies, or analytics.
 - Saves images with equation and graph configuration (including pan, zoom, color map, etc) embedded in the saved PNG file such that images exported fom FuzzyGraph can be opened (which loads the config from the PNG image metadata).
 - Save as **Video** to export one animation or all animations at the selected resolution and frame rate.
 - Save as **HTML (Full app)** to download an offline copy that opens with the current equations, graph view, and settings.
@@ -25,7 +25,7 @@ Serve the complete `dist/` directory over HTTPS to support app installation and 
 
 ## Cloudflare hosting
 
-The standard `dist/` build uses anonymous short links by default when served on `fuzzygraph.com` or `www.fuzzygraph.com` while online. Both hostnames route `POST /api/links` and `/s/*` to the Worker, and D1 stores the short codes and full graph URLs. The full link is available on request and is used by default offline, in downloaded HTML copies, or if shortening fails.
+The standard `dist/` build uses anonymous short links by default when served on `fuzzygraph.com` or `www.fuzzygraph.com` while online. Both hostnames route `POST /api/links` and `/s/*` to the Worker, and D1 stores the short codes and full graph URLs. Each new short link records its UTC creation time and the creator’s public IP address when available. These fields stay in D1. The full link is available on request and is used by default offline, in downloaded HTML copies, or if shortening fails.
 
 Run `./run_local_with_cloudflare.sh` to build the hosted edition, apply the migrations to local D1, and open `http://127.0.0.1:8787`. Your `wrangler.jsonc` needs the `fuzzygraph_db` D1 binding and the `ASSETS` binding to `cloudflare/.assets/`. Workers Free includes D1 storage and request allowances sufficient for a small short-link service.
 
