@@ -96,6 +96,12 @@
         @media (min-width: 768px) and (max-width: 1023px) {
             header nav .tooltip-button, #downloadFuzzyGraphBtn { padding-inline: 12px; }
         }
+        @media (min-width: 768px) and (max-width: 899px) {
+            .fuzzygraph-brand { width: 248px; }
+            .fuzzygraph-logo { width: 100%; height: auto; }
+            header nav { gap: 4px; }
+            header nav > a, header nav > button, header nav > button.tooltip-button { padding-inline: 8px; }
+        }
         @media (max-width: 767px) {
             .fuzzygraph-brand { position: absolute; inset: 0 3rem; display: grid; place-items: center; max-width: 70mm; margin: 0 auto; }
             .fuzzygraph-logo { width: 100%; height: auto; }
@@ -333,6 +339,17 @@
                         </svg>
                     </button>
 
+                    <a href="https://fuzzygraph.com/examples.html"
+                        class="text-white hover:text-blue-200 flex items-center space-x-2 px-3 py-2 rounded-md hover:bg-gray-700">
+                        <span class="inline text-gray-200">Examples</span>
+                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                        </svg>
+                    </a>
+
                     <button id="showHelpButton"
                         class="text-white hover:text-blue-200 flex items-center space-x-2 px-3 py-2 rounded-md hover:bg-gray-700">
                         <span class="inline text-gray-200">Help</span>
@@ -361,12 +378,12 @@
             x-transition:leave="transition ease-in duration-150"
             x-transition:leave-start="opacity-100 transform translate-y-0"
             x-transition:leave-end="opacity-0 transform -translate-y-2"
-            class="hidden absolute top-16 right-0 w-32 bg-gray-800 shadow-lg md:hidden rounded-bl-lg">
+            class="hidden absolute top-16 right-0 w-36 bg-gray-800 shadow-lg md:hidden rounded-bl-lg">
             <div class="px-2 py-3 space-y-2">
 
                 <button id="mobileShowShareButton"
                     class="w-full text-white hover:bg-gray-700 flex items-center space-x-2 px-3 py-2 rounded">
-                    <span class="inline text-gray-200 w-12">Share</span>
+                    <span class="inline text-gray-200 w-[4.5rem] shrink-0">Share</span>
                     <svg class="w-5 h-5 block" fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
                         <path style="fill: none; stroke: rgb(255, 255, 255); stroke-linecap: round; stroke-width: 40px;" d="M 71.335 351.263 C 71.335 351.263 220.824 546.123 425.655 354.919" id="object-0"/>
                         <path style="fill: none; stroke: rgb(255, 255, 255); stroke-linecap: round; stroke-width: 40px;" d="M 244.441 337.303 L 247.495 57.542" id="object-1"/>
@@ -377,7 +394,7 @@
 
                 <button id="mobileShowSaveButton"
                     class="w-full text-white hover:bg-gray-700 flex items-center space-x-2 px-3 py-2 rounded">
-                    <span class="inline text-gray-200 w-12">Save</span>
+                    <span class="inline text-gray-200 w-[4.5rem] shrink-0">Save</span>
                     <svg class="w-5 h-5 block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
@@ -386,15 +403,26 @@
 
                 <button id="mobileShowOpenButton"
                     class="w-full text-white hover:bg-gray-700 flex items-center space-x-2 px-3 py-2 rounded">
-                    <span class="inline text-gray-200 w-12">Open</span>
+                    <span class="inline text-gray-200 w-[4.5rem] shrink-0">Open</span>
                     <svg class="w-5 h-5 block" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.17L11.17 8H20V18Z" fill="#000000"/>
                     </svg>
                 </button>
 
+                <a href="https://fuzzygraph.com/examples.html"
+                    class="w-full text-white hover:bg-gray-700 flex items-center space-x-2 px-3 py-2 rounded">
+                    <span class="inline text-gray-200 w-[4.5rem] shrink-0">Examples</span>
+                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                    </svg>
+                </a>
+
                 <button id="mobileShowHelpButton"
                     class="w-full text-white hover:bg-gray-700 flex items-center space-x-2 px-3 py-2 rounded">
-                    <span class="inline text-gray-200 w-12">Help</span>
+                    <span class="inline text-gray-200 w-[4.5rem] shrink-0">Help</span>
                     <svg class="w-5 h-5 block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M12 21a9 9 0 110-18 9 9 0 010 18z" />
@@ -1902,8 +1930,8 @@
         const yHeightAtZoom1 = 6;
 
         const equations = atom([{
-            ...createEquation('y ≈ a*sin(2x)'),
-            parameters: [{ name: 'a', min: -1, max: 1, value: -1, mode: 'ping-pong-sine', steps: 60, speed: 60, playing: true, step: 0 }]
+            ...createEquation('y ≈ a*x^2'),
+            parameters: [{ name: 'a', min: -3, max: 3, value: -3, mode: 'ping-pong-sine', steps: 60, speed: 60, playing: true, step: 0 }]
         }]);
         const combineMode = atom(GRAPH_DEFAULTS.combineMode);
         const max_iterations = atom(GRAPH_DEFAULTS.max_iterations);

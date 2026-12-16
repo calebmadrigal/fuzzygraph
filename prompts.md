@@ -270,13 +270,64 @@ https://www.fuzzygraph.com/s/5a3de210bdcc
 
 Use FuzzyGraph to save videos that are the same size as the other thumbnail images, and use these thumbnail videos on the exmaples page.
 
+## Prompt 39 (2026-12-16)
+
+Add https://www.fuzzygraph.com/s/fb347f634042 ("Major triad") as the first example on the examples page. Add a video thumbnail similar to the others.
+
+
+## Prompt 40 (2026-12-16)
+
+Add https://www.fuzzygraph.com/s/159399366875 as an example. This one just needs an image thumbnail. Add this to the bottom of the examples.
+
+
+## Prompt 41 (2026-12-16)
+
+Add fuzzygraph.com/s/c2864210b02e as an example, and generate a video thumbnail. Make this replace the dipole.png example.
+
+Also, in the examples that you updated earlier, a number of them (like the fuzzy graph associated with  quasarequation_gnuplot2.png) have a bunch of min and max functions in the equation. Remove those and restore the original equations. Use the min and max overrides if necessary, rather than tweaking the equations.
+
+
+## Prompt 42 (2026-12-16)
+
+Change default settings to instead use the equation "y ≈ a*x^2", and make animation go from -3 to 3. Bump to version 5.2.4.
+
+
+## Prompt 43 (2026-12-16)
+
+Label the lineblackhole_plasma.png example as "Slash Dot Equation". Label the quasarequation_gnuplot2.png example as "Quasar Equation". Label the seed_of_life_bw.png example as "Seed of Life". Label the julia_spiral1.png example as "Julia Spiral". Label the phi_inferno.png example as "Phi equation". Label the seedoflife_rainbow.png example as "Polar Seed of Life". Label sinc_cool.png example as "Sinc". Replace the twocircles_magma.png example with the image ~/Downloads/vesica_piscis.png and use the label "Vesica Piscis", and update link to be https://www.fuzzygraph.com/s/8deb684c7dd9.  Replace the triwavicle.png example with the video ~/Downloads/tri_wavicle.mp4 and update link to be https://fuzzygraph.com/s/715487bb85d1.
+
+## Prompt 44 (2026-12-16)
+
+Update the parabola_viridis.png example to point to https://fuzzygraph.com/s/184ba3424d55 and use the thumbnail at ~/Downloads/parabola_viridis.png, and label it "Parabola Viridis". Update the cubic_rainbow.png example to use the ~/Downloads/cubic_rainbow.png file and update to link https://fuzzygraph.com/s/852ce0cae077. Update the infinity_inferno.png to use the ~/Downloads.infinity.png thumbnail and link https://fuzzygraph.com/s/287865605631, and label it "Infinity Equation". Update the heart_inferno.png example to use the thumbnail at ~/Downloads/heart_equation.png, and use link https://fuzzygraph.com/s/94c7cd971d11 and label "Heart Equation". Add the label to the julia_lightning1.png example "Julia Lightning". Add label to ceil_spectral.png example "Ceil spectral". Add label to julia_burst.png example: "Julia Burst". Add label to thunderbird_rainbow.png example "Thunderbird". Add label to hex_fire_waves.png example: "Hex Fire Waves". Update the circle_plasma.png example to thumbnail ~/Downloads/circle_equation.png, link: https://fuzzygraph.com/s/f99eb6fa1bfd, and label "Circle Equation".
+
+
+## Prompt 45 (2026-12-16)
+
+Add label to sixfold-polar-cosine.png example: "Sixfold Polar Cosine". Add label to mandelbrot_fcenter_fuzzygraph.png example: "Mandelbrot fCenter". Update the blackhole_inferno.png example to use link  https://fuzzygraph.com/s/389be97e0dfd and image ~/Downloads/grok_blackhole.png and label "Grok Blackhole". Update Mandelbrot twilight example to use the thumbnail video: ~/Downloads/mandelbrot_twilight_1024.mp4. Add label to cubic_rainbow.png: "Cubic Rainbow". Update the sine_viridis.png example to use ~/Downloads/sine_virisis.png as the thumbnail, the label "Sine Viridis", and the link: https://fuzzygraph.com/s/09f77ae21195.
+
+
+## Prompt 46 (2026-12-16)
+
+Update the x example to link https://fuzzygraph.com/s/989ebff2e46a and thumbnail image: ~/Downloads/line.png, and label: "Line Equation". Update the sinc example to use thumbnail image: ~/Downloads/sinc_afmhot.png, and link: https://fuzzygraph.com/s/43ec6c218e36.
+
+
+## Prompt 47 (2026-12-16)
+
+Reposition the title on the fuzzygraph / examples page to be at the same height as the FuzzyGraph logo on the main page. And add a "≈ Built by Caleb Madrigal ≈" link (like on FuzzyGraph) to the bottom of the page with some padding/margin. Also add some more padding/margin below the nav bar before the example thumbnails start. Change "Caleb Madrigal" link color to match what is used on FuzzyGraph (the magenta color).
+
+
+## Prompt 48 (2026-12-16)
+
+Add an Examples link to the main FuzzyGraph nav bar, just to the left of Help, with the 2×2 rounded-square outline icon. Make sure it’s available in the mobile menu too.
+
+
+## Prompt 49 (2026-12-16)
+
+Change the icon color from magenta to white to match the other icon colors.
 
 
 TODO:
 
-* Build user system
-* Bulid short share url system
-* Remove delay for side bar controls, except text inputs.
 * Controls on grid/axis settings
 * Reflecting boundaries
 * Combine cymatics.art as FuzzyGraph / Cymatics
