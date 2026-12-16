@@ -3219,8 +3219,10 @@
         const shareUrlInput = document.getElementById('shareUrlInput');
         const copyUrlButton = document.getElementById('copyUrlButton');
         const useFullShareLink = document.getElementById('useFullShareLink');
+        const shareMode = document.querySelector('meta[name="fuzzygraph-online"]')?.content;
+        const fuzzyGraphHost = location.origin === 'https://fuzzygraph.com' || location.origin === 'https://www.fuzzygraph.com';
         const shortLinksEnabled = window.isSecureContext && /^https?:$/.test(location.protocol) &&
-            document.querySelector('meta[name="fuzzygraph-online"][content="enabled"]');
+            (shareMode === 'enabled' || (shareMode === 'standalone' && fuzzyGraphHost));
         let fullShareUrl = '';
         let useFullShareUrl = false;
         let shareRequest;

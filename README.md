@@ -25,7 +25,7 @@ Serve the complete `dist/` directory over HTTPS to support app installation and 
 
 ## Cloudflare hosting
 
-The hosted Share dialog uses anonymous short links by default while online. The full link is available on request and is used by default offline or if shortening fails. Cloudflare Workers handles `POST /api/links` and `/s/*`, and D1 stores the short codes and full graph URLs. The regular build in `dist/` and downloaded HTML copies support full share URLs and local editing.
+The standard `dist/` build uses anonymous short links by default when served on `fuzzygraph.com` or `www.fuzzygraph.com` while online. Both hostnames route `POST /api/links` and `/s/*` to the Worker, and D1 stores the short codes and full graph URLs. The full link is available on request and is used by default offline, in downloaded HTML copies, or if shortening fails.
 
 Run `./run_local_with_cloudflare.sh` to build the hosted edition, apply the migrations to local D1, and open `http://127.0.0.1:8787`. Your `wrangler.jsonc` needs the `fuzzygraph_db` D1 binding and the `ASSETS` binding to `cloudflare/.assets/`. Workers Free includes D1 storage and request allowances sufficient for a small short-link service.
 
