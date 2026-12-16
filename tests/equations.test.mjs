@@ -236,7 +236,20 @@ test('saved parameter ranges, modes, and values restore with defaults for invali
     assert.equal(reversed.mode, 'reverse-repeat');
     assert.equal(createParameter('a', { speed: 10 }).speed, 10);
     closeTo(animationValue(reversed, reversed.step), 2.8);
-    assert.deepEqual(createParameter('b', { min: 10, max: 0 }), { name: 'b', value: 1, min: -5, max: 5, mode: 'ping-pong', steps: 30, speed: 30, step: null });
+    assert.deepEqual(createParameter('b', { min: 10, max: Infinity }), { name: 'b', value: 1, min: -5, max: 5, mode: 'ping-pong', steps: 30, speed: 30, step: null });
+});
+
+test('animation endpoints can descend or match and survive sharing', () => {
+    const descending = createParameter('a', { min: -0.8, max: -0.9, value: -0.85, steps: 2, mode: 'repeat' });
+    [-0.8, -0.85, -0.9].forEach((expected, step) => closeTo(animationValue(descending, step), expected));
+    assert.equal(animationValue({ ...descending, mode: 'reverse-repeat' }, 0), -0.9);
+    assert.equal(animationValue({ ...descending, mode: 'reverse-repeat' }, 2), -0.8);
+    const fixed = createParameter('b', { min: -0.95, max: -0.95, value: -0.85, steps: 2, mode: 'repeat' });
+    assert.deepEqual([0, 1, 2].map(step => animationValue(fixed, step)), [-0.95, -0.95, -0.95]);
+
+    const equations = normalizeEquations([{ text: 'y=a*x+b', parameters: [descending, fixed] }]);
+    const { equations: [shared] } = compactShareConfig({ ...GRAPH_DEFAULTS, equations });
+    assert.deepEqual(shared.parameters.map(({ name, ...saved }) => createParameter(name, saved)), [descending, fixed]);
 });
 
 test('video plans use the longest selected track at the chosen frame rate', async () => {

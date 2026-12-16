@@ -1895,7 +1895,6 @@
         const version = APP_VERSION.split('.')[0];
         document.getElementById('appVersionHeading').textContent = `FuzzyGraph v${APP_VERSION}`;
         const yHeightAtZoom1 = 6;
-        const defaultMaxOverride = GRAPH_DEFAULTS.maxOverride;
 
         const equations = atom([{
             ...createEquation('y ≈ a*sin(2x)'),
@@ -1958,7 +1957,7 @@
         const minVal = atom(null);
         const maxVal = atom(null);
         const minOverride = atom(GRAPH_DEFAULTS.minOverride);
-        const maxOverride = atom(defaultMaxOverride);
+        const maxOverride = atom(GRAPH_DEFAULTS.maxOverride);
 
         const sidebarOpen = atom(true);
         const mobileMenuOpen = atom(false);
@@ -1982,9 +1981,6 @@
         const showEquationModal = atom(false);
         const showCymaticsModal = atom(false);
         const showFractalModal = atom(false);
-        const mandelbrot_mode = atom(false);
-        const julia_mode = atom(false);
-        const fractal_mode = atom(false);
         const CY_PARAM_MAP = {
             cyNumResonators: 'numResonators',
             cyDistance: 'distance',
@@ -2024,9 +2020,6 @@
 
         let displayedGraph, displayedField;
 
-        mandelbrot_mode.listen(() => fractal_mode.set(mandelbrot_mode.get() || julia_mode.get()));
-        julia_mode.listen(() => fractal_mode.set(mandelbrot_mode.get() || julia_mode.get()));
-
         function fractalDefaults(config) {
             return {
                 defaultMax: Number(config?.max_iterations ?? max_iterations.get()) || GRAPH_DEFAULTS.max_iterations,
@@ -2055,9 +2048,6 @@
                     parsed.push({ func, weight: row.weight, smoothing: row.smoothing, rotation });
                 } else setEquationError(index, error ?? ('Invalid equation' + getEquationErrorDetails(source)));
             }
-            const single = parsed.length === 1 && parsed[0].weight === 1 ? parsed[0].func : null;
-            mandelbrot_mode.set(Boolean(single?._isMandelbrot));
-            julia_mode.set(Boolean(single?._isJulia));
             cachedEquations = rows;
             compiledEquations = parsed;
             return parsed;
@@ -2710,12 +2700,8 @@
         });
 
         function clearMinAndMaxOverrides() {
-            minOverride.set(null);
-            if (fractal_mode.get()) {
-                maxOverride.set('');
-            } else {
-                maxOverride.set(defaultMaxOverride);
-            }
+            minOverride.set(GRAPH_DEFAULTS.minOverride);
+            maxOverride.set(GRAPH_DEFAULTS.maxOverride);
         }
 
         document.getElementById('minOverrideInput').addEventListener('input', (event) => {
@@ -2747,15 +2733,6 @@
             maxInputHasFocus = false;
             const maxVal = maxOverride.get();
             const shouldEnable = maxVal != null && maxVal !== '';
-            setMaxOverrideEnabled(shouldEnable);
-        });
-
-        fractal_mode.listen((isFractal) => {
-            if (isFractal) {
-                maxOverride.set('');
-            }
-
-            const shouldEnable = maxInputHasFocus || (maxOverride.get() != null && maxOverride.get() !== '');
             setMaxOverrideEnabled(shouldEnable);
         });
 
@@ -4776,12 +4753,6 @@
             if (configObj['advancedMode'] != null && typeof configObj['advancedMode'] !== 'undefined') {
                 advancedMode.set(configObj['advancedMode']);
             }
-            if (configObj['minOverride'] != null && typeof configObj['minOverride'] !== 'undefined') {
-                minOverride.set(configObj['minOverride']);
-            }
-            if (configObj['maxOverride'] != null && typeof configObj['maxOverride'] !== 'undefined') {
-                maxOverride.set(configObj['maxOverride']);
-            }
             const cymaticsConfigFromParams = buildCymaticsConfigFromParams(configObj);
             if (cymaticsConfigFromParams !== null) {
                 cymaticsConfig.set(
@@ -4795,6 +4766,10 @@
                     unmodifiedCymaticsEquation.set(true);
                 }
             }
+
+            // Equation changes in Basic mode reset overrides. Restore saved values after rebuilding equations.
+            if (configObj.minOverride != null) minOverride.set(configObj.minOverride);
+            if (configObj.maxOverride != null) maxOverride.set(configObj.maxOverride);
 
             if (legacy || Array.isArray(configObj.equations) || Object.hasOwn(configObj, 'animations')) {
                 parameterControls.clearSettings();

@@ -1,5 +1,5 @@
 import { createEquation, DEFAULT_COMBINE_MODE } from './equations.js';
-import { createParameter } from './equation_parameters.js';
+import { clampAnimationValue, createParameter } from './equation_parameters.js';
 
 export const GRAPH_DEFAULTS = Object.freeze({
   combineMode: DEFAULT_COMBINE_MODE,
@@ -52,15 +52,15 @@ function compactTrack(track, defaults, precise) {
     const keepNonzero = nonzeroKeys.has(track.key);
     const roundedMin = shortNumber(min, keepNonzero);
     const roundedMax = shortNumber(max, keepNonzero);
-    if (roundedMin < roundedMax) {
+    if (roundedMin !== roundedMax) {
       min = roundedMin;
       max = roundedMax;
-      value = Math.max(min, Math.min(max, shortNumber(value, keepNonzero)));
+      value = clampAnimationValue({ min, max }, shortNumber(value, keepNonzero));
     }
   }
   // The track loader treats the two bounds as a pair.
   if (min !== defaults.min || max !== defaults.max) Object.assign(result, { min, max });
-  const defaultValue = Math.max(min, Math.min(max, defaults.value));
+  const defaultValue = clampAnimationValue({ min, max }, defaults.value);
   if (playing) {
     // The step distinguishes the outgoing and returning legs at the same value.
     Object.assign(result, { playing: true, value, step: track.step });

@@ -7,15 +7,19 @@ function isPingPong(mode) {
   return mode === 'ping-pong' || mode === 'ping-pong-sine';
 }
 
+export function clampAnimationValue({ min, max }, value) {
+  return Math.min(Math.max(min, max), Math.max(Math.min(min, max), value));
+}
+
 export function createParameter(name, saved = { mode: 'ping-pong-sine' }, defaults = { min: -5, max: 5, value: 1 }) {
   const quantize = value => defaults.integer && Number.isFinite(value) ? Math.round(value) : value;
   const savedMin = quantize(saved.min);
   const savedMax = quantize(saved.max);
-  const hasRange = Number.isFinite(savedMin) && Number.isFinite(savedMax) && savedMin < savedMax &&
-    (defaults.limitMin === undefined || savedMin >= defaults.limitMin);
+  const hasRange = Number.isFinite(savedMin) && Number.isFinite(savedMax) &&
+    (defaults.limitMin === undefined || Math.min(savedMin, savedMax) >= defaults.limitMin);
   const min = hasRange ? savedMin : defaults.min;
   const max = hasRange ? savedMax : defaults.max;
-  const value = Math.min(max, Math.max(min, quantize(Number.isFinite(saved.value) ? saved.value : defaults.value)));
+  const value = clampAnimationValue({ min, max }, quantize(Number.isFinite(saved.value) ? saved.value : defaults.value));
   // Older compact links omit the mode for linear Ping Pong.
   const mode = ANIMATION_MODES.includes(saved.mode) ? saved.mode : 'ping-pong';
   const steps = Number.isSafeInteger(saved.steps) && saved.steps > 0 && saved.steps <= Math.floor(Number.MAX_SAFE_INTEGER / 2) ? saved.steps : 30;
@@ -33,7 +37,7 @@ export function createParameter(name, saved = { mode: 'ping-pong-sine' }, defaul
 export function animationPeriod({ min, max, steps, mode, period }) {
   if (isPingPong(mode)) return steps * 2;
   // Repeating a whole number of palette cycles would otherwise display the same color phase twice.
-  return period && (max - min) % period === 0 ? steps : steps + 1;
+  return period && max !== min && (max - min) % period === 0 ? steps : steps + 1;
 }
 
 export function animationValue({ min, max, steps, mode, integer }, step) {
@@ -42,16 +46,17 @@ export function animationValue({ min, max, steps, mode, integer }, step) {
   else if (isPingPong(mode) && step > steps) position = 2 * steps - step;
   const progress = position / steps;
   const fraction = mode === 'ping-pong-sine' ? Math.sin(Math.PI * progress / 2) ** 2 : progress;
-  const value = min * (1 - fraction) + max * fraction;
+  const value = min === max ? min : min * (1 - fraction) + max * fraction;
   return integer ? Math.round(value) : value;
 }
 
 function stepAtValue({ min, max, value, steps, mode }) {
+  if (min === max) return 0;
   const scale = Math.max(Math.abs(min), Math.abs(max));
   const fraction = (value / scale - min / scale) / (max / scale - min / scale);
   const progress = mode === 'ping-pong-sine' ? 2 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, fraction)))) / Math.PI : fraction;
-  const ascendingStep = Math.round(steps * progress);
-  return mode === 'reverse-repeat' ? steps - ascendingStep : ascendingStep;
+  const forwardStep = Math.round(steps * progress);
+  return mode === 'reverse-repeat' ? steps - forwardStep : forwardStep;
 }
 
 // Equation groups are connected by shared names. Keep row order within each group.
@@ -154,6 +159,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
 
   function setValue(track, value, updateStep = false, notify = true) {
     if (track.integer) value = Math.round(value);
+    value = clampAnimationValue(track, value);
     track.value = value;
     if (updateStep && track.step !== null) {
       const step = stepAtValue(track);
@@ -221,8 +227,9 @@ export function createEquationParameterControls(template, list, repaint, { playA
 
   function syncRange(track) {
     for (const view of track.views) {
-      view.slider.min = track.min;
-      view.slider.max = track.max;
+      view.slider.min = Math.min(track.min, track.max);
+      view.slider.max = Math.max(track.min, track.max);
+      view.slider.dir = track.min > track.max ? 'rtl' : 'ltr';
       view.slider.step = track.integer ? '1' : 'any';
       for (const bound of ['min', 'max']) view.bounds[bound].textContent = track[bound];
     }
@@ -288,7 +295,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
     }
     editExactValue(view.display, {
       read: () => track.value, write: scrub,
-      constraints: () => ({ min: track.min, max: track.max, step: view.slider.step })
+      constraints: () => ({ min: view.slider.min, max: view.slider.max, step: view.slider.step })
     });
 
     for (const bound of ['min', 'max']) {
@@ -298,12 +305,9 @@ export function createEquationParameterControls(template, list, repaint, { playA
         read: () => track[bound],
         constraints: () => ({ min: track.limitMin, step: view.slider.step }),
         write(value) {
-          if (bound === 'min' ? value >= track.max : value <= track.min) {
-            return bound === 'min' ? 'Enter a minimum below the maximum.' : 'Enter a maximum above the minimum.';
-          }
           track[bound] = value;
           syncRange(track);
-          scrub(Math.max(track.min, Math.min(track.max, track.value)));
+          scrub(track.value);
         }
       });
     }
@@ -449,7 +453,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
     settingChanged(key, value) {
       const track = settings.get(key);
       if (!track || track.value === value || !Number.isFinite(value) || playing.has(track)) return;
-      setValue(track, Math.min(track.max, Math.max(track.min, value)), true, false);
+      setValue(track, value, true, false);
     },
     snapshot(row, includePlayback) {
       return [...rowState(row)].map(name => snapshot(variables.get(name), includePlayback));
