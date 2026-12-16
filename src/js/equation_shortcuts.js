@@ -1,0 +1,5 @@
+const artEquation = `function f(x,y){ if(!f.field){ const c=document.createElement('canvas'),w=c.width=768,h=c.height=704; const g=c.getContext('2d'),lines=['In the beginning','was the Art,','and the Art was','with God,','and the Art was God.']; g.textAlign='center'; for(let i=0;i<5;i++){ g.font=(i===4?'italic 70':'64')+'px Georgia, serif'; g.fillText(lines[i],384,[150,222,331,403,533][i]); } const a=g.getImageData(0,0,w,h).data,d=new Float32Array(w*h); for(let i=0;i<d.length;i++)d[i]=a[4*i+3]>127?0:128; for(const s of [1,-1]){ for(let j=1;j<h-1;j++)for(let k=1;k<w-1;k++){ const i=s===1?j*w+k:(h-j)*w-k-1,p=i-s*w; d[i]=Math.min(d[i],d[i-s]+1,d[p]+1,d[p-1]+1.414,d[p+1]+1.414); } } for(let i=0;i<d.length;i++)d[i]=a[4*i+3]>127?.14*(1-a[4*i+3]/255):Math.min(1,.08+.92*(1-Math.exp(-d[i]/12))); f.field=d; } const u=384+64*x,v=315-64*y,i=Math.floor(u),j=Math.floor(v); if(i<0||i>=767||j<0||j>=703)return 1; const p=j*768+i,d=f.field,a=d[p]+(d[p+1]-d[p])*(u-i),b=d[p+768]+(d[p+769]-d[p+768])*(u-i); return a+(b-a)*(v-j); }`;
+
+export function resolveEquationShortcut(text) {
+  return text.trim() === '0' ? artEquation : text;
+}

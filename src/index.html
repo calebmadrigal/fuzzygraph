@@ -1863,6 +1863,7 @@
         import { math } from "mathjs";
         import { version as APP_VERSION } from '../package.json';
         import { COMBINE_MODES, DEFAULT_COMBINE_MODE, createEquation, normalizeEquations } from './js/equations.js';
+        import { resolveEquationShortcut } from './js/equation_shortcuts.js';
         import { animationPeriod, animationValue, createEquationParameterControls } from './js/equation_parameters.js';
         import { editExactValue } from './js/exact_slider.js';
         import { compactShareConfig, GRAPH_DEFAULTS } from './js/share_url.js';
@@ -2037,6 +2038,7 @@
             return isFractalRow(source) ? parseFractalRow(source, values, defaults) : parseEquationString(source, values);
         }
 
+        const pendingEquationShortcuts = new Map();
         let cachedEquations, compiledEquations;
         function getParsedEquations() {
             const rows = equations.get();
@@ -2045,7 +2047,9 @@
             for (const [index, row] of rows.entries()) {
                 setEquationError(index, '');
                 if (!row.enabled || row.weight === 0 || !row.text.trim()) continue;
-                const { source, angle, parsed: func, error } = equationSources.get(equationRows[index]);
+                const element = equationRows[index];
+                if (pendingEquationShortcuts.has(element)) continue;
+                const { source, angle, parsed: func, error } = equationSources.get(element);
                 const rotation = toRadians(angle % 360 + row.rotationDegrees % 360);
                 if (func) {
                     if (func._isFractal) func.defaults = fractalDefaults();
@@ -2154,7 +2158,21 @@
             if (hoverPointer) updateHoverReadout();
         }
 
-        const paintGraphDebounced = debounceLatest(paintGraph, 1000);
+        const paintGraphDebounced = debounceLatest(() => {
+            if (pendingEquationShortcuts.size) {
+                const rows = equations.get();
+                for (const [element, useDefaultZoom] of pendingEquationShortcuts) {
+                    const index = Number(element.dataset.equationIndex);
+                    if (useDefaultZoom && equationRows[index] === element && rows[index].enabled && rows[index].weight > 0) {
+                        setZoomSafely(0.5);
+                        break;
+                    }
+                }
+                pendingEquationShortcuts.clear();
+                cachedEquations = undefined;
+            }
+            paintGraph();
+        }, 1000);
 
         function scheduleRepaint() {
             if (applyingAnimation) return;
@@ -3625,6 +3643,11 @@
             equations.set(rows);
         }
 
+        function commitInlineEquation(editor) {
+            if (!editor.value.trim()) return;
+            addEquation(Number(editor.closest('.equation-row').dataset.equationIndex));
+        }
+
         function makeEquationRow() {
             return equationTemplate.content.firstElementChild.cloneNode(true);
         }
@@ -3655,7 +3678,15 @@
         function updateEquationSource(element, text) {
             const previous = equationSources.get(element);
             if (previous?.text === text) return;
-            const { equation: source, rotationDegrees: angle } = parseRotationWrapper(text);
+            const resolved = resolveEquationShortcut(text);
+            const shortcut = resolved !== text;
+            if (shortcut && previous?.shortcut) {
+                previous.text = text;
+                return;
+            }
+            if (shortcut) pendingEquationShortcuts.set(element, true);
+            else pendingEquationShortcuts.delete(element);
+            const { equation: source, rotationDegrees: angle } = parseRotationWrapper(resolved);
             let parsed = null, error;
             if (source) {
                 try {
@@ -3664,7 +3695,7 @@
                     error = failure.message;
                 }
             }
-            equationSources.set(element, { text, source, angle, parsed, error });
+            equationSources.set(element, { text, source, angle, parsed, error, shortcut });
             if (parsed || !source) {
                 parameterControls.sync(element, parsed?._parameterNames ?? []);
             }
@@ -3714,12 +3745,16 @@
             }
         }
 
-        function restoreEquations(rows) {
+        function restoreEquations(rows, { keepZoom = false } = {}) {
             hideEquationKeyboard();
+            pendingEquationShortcuts.clear();
             equationRows.length = 0;
             equationList.replaceChildren();
             parameterControls.resetEquations(rows);
             equations.set(rows);
+            if (keepZoom) {
+                for (const element of pendingEquationShortcuts.keys()) pendingEquationShortcuts.set(element, false);
+            }
         }
 
         parameterControls.resetEquations(equations.get());
@@ -3770,7 +3805,7 @@
                 restoreEditor(editor, key === 'y' || event.shiftKey ? 'redo' : 'undo');
             } else if (event.key === 'Enter' && !event.shiftKey && editor !== equationModalTextarea) {
                 event.preventDefault();
-                if (editor.value.trim()) addEquation(Number(editor.closest('.equation-row').dataset.equationIndex));
+                commitInlineEquation(editor);
             }
         });
 
@@ -3833,10 +3868,11 @@
         document.getElementById('equationModalUpdate').addEventListener('click', () => {
             if (!equationWeight.reportValidity() || !equationRotation.reportValidity()) return;
             const editor = equationInput(modalEquationIndex);
-            if (editor.value !== equationModalTextarea.value) {
+            const text = equationModalTextarea.value;
+            if (editor.value !== text) {
                 // Keep the settings edit as one undo step in the inline equation.
                 editorHistory(editor).current = editorState(editor);
-                editor.value = equationModalTextarea.value;
+                editor.value = text;
                 rememberEdit(editor);
             }
             updateEquation(modalEquationIndex, {
@@ -4056,7 +4092,7 @@
                     const rows = [];
                     for (const row of normalizeEquations(scene.equations)) {
                         if (!row.enabled || !row.weight) continue;
-                        const { equation: source, rotationDegrees: angle } = parseRotationWrapper(row.text);
+                        const { equation: source, rotationDegrees: angle } = parseRotationWrapper(resolveEquationShortcut(row.text));
                         try {
                             const func = compileGraphEquation(source, values, defaults);
                             if (func) rows.push({ func, weight: row.weight, smoothing: row.smoothing,
@@ -4510,7 +4546,7 @@
                 }
                 case 'enter':
                     if (editor === equationModalTextarea) replaceEditorText(editor, '\n', start, end);
-                    else if (editor.value.trim()) addEquation(Number(editor.closest('.equation-row').dataset.equationIndex));
+                    else commitInlineEquation(editor);
                     break;
                 default:
                     editFromKey(editor, button.dataset);
@@ -4702,7 +4738,8 @@
                 ? parseRotationWrapper(configObj.equation) : null;
             if (Array.isArray(configObj.equations) || legacy) {
                 unmodifiedCymaticsEquation.set(false);
-                restoreEquations(normalizeEquations(Array.isArray(configObj.equations) ? configObj.equations : legacy.equation));
+                const rows = normalizeEquations(Array.isArray(configObj.equations) ? configObj.equations : legacy.equation);
+                restoreEquations(rows, { keepZoom: configObj.zoom != null || configObj.yHeight != null });
             }
             if (legacy || Array.isArray(configObj.equations) || configObj.combineMode !== undefined) {
                 combineMode.set(COMBINE_MODES.includes(configObj.combineMode) ? configObj.combineMode : DEFAULT_COMBINE_MODE);

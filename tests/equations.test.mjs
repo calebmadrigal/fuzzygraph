@@ -4,6 +4,7 @@ import { combineEquationValues, equationSmoothingExponent, normalizeEquations, R
 import { animationPeriod, animationValue, createParameter, groupEquations } from '../src/js/equation_parameters.js';
 import { CYMATICS_WAVEFORMS, cymatics_equation_generator } from '../src/js/cymatics.js';
 import { compileEquationToGLSL } from '../src/js/equation_glsl.js';
+import { resolveEquationShortcut } from '../src/js/equation_shortcuts.js';
 import { fractalCall, fractalState, fractalView, parseFractalRow } from '../src/js/fractal_rows.js';
 import { flightState, newFlight, nextFlightCamera, normalizeFlight, recordFlightFrame } from '../src/js/zoom_flight.js';
 import { calculateEquationsForWindow, parseEquationString } from '../src/js/fuzzygraph_glsl.js';
@@ -79,6 +80,16 @@ test('Color Start advances by one position in a 256-entry palette regardless of 
         assert.deepEqual(ramp(1)(0), ramp(0)(1 / 255));
         assert.deepEqual(ramp(-1)(0), ramp(0)(1));
     }
+});
+
+test('a standalone zero resolves to a JavaScript rendering function', () => {
+    const source = resolveEquationShortcut(' 0 ');
+    const fn = parseEquationString(source);
+    assert.equal(fn?._isJsFunction, true);
+    assert.match(source, /In the beginning.*and the Art was God\./);
+    assert.equal(resolveEquationShortcut('0 = y'), '0 = y');
+    assert.equal(resolveEquationShortcut('0.0'), '0.0');
+    assert.equal(resolveEquationShortcut(source), source);
 });
 
 test('the GPU compiler supports real rounding with optional decimal places', () => {

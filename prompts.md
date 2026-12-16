@@ -231,11 +231,27 @@ Bump to v5.2.0.
 It looks like in share links, the maxOverride is not being picked up. For example, this one has the maxOverride share link, but it is not loading. Fix this and check other variable to make sure they all work. Bump to v5.2.1.
 
 
-## Prompt 35 (2026-12-15)
+## Prompt 35 (2026-12-16)
 
 Add save filename to image save modal (like video and html). Bump to v5.2.2.
 
 
+## Prompt 36 (2026-12-16)
+
+Add an easter egg so that, when the equation is "0", the equation field is replaced by this:
+
+> function f(x,y){ if(!f.field){ const c=document.createElement('canvas'),w=c.width=768,h=c.height=704; const g=c.getContext('2d'),lines=['In the beginning','was the Art,','and the Art was','with God,','and the Art was God.']; g.textAlign='center'; for(let i=0;i<5;i++){ g.font=(i===4?'italic 70':'64')+'px Georgia, serif'; g.fillText(lines[i],384,[150,222,331,403,533][i]); } const a=g.getImageData(0,0,w,h).data,d=new Float32Array(w*h); for(let i=0;i<d.length;i++)d[i]=a[4*i+3]>127?0:128; for(const s of [1,-1]){ for(let j=1;j<h-1;j++)for(let k=1;k<w-1;k++){ const i=s===1?j*w+k:(h-j)*w-k-1,p=i-s*w; d[i]=Math.min(d[i],d[i-s]+1,d[p]+1,d[p-1]+1.414,d[p+1]+1.414); } } for(let i=0;i<d.length;i++)d[i]=a[4*i+3]>127?.14*(1-a[4*i+3]/255):Math.min(1,.08+.92*(1-Math.exp(-d[i]/12))); f.field=d; } const u=384+64*x,v=315-64*y,i=Math.floor(u),j=Math.floor(v); if(i<0||i>=767||j<0||j>=703)return 1; const p=j*768+i,d=f.field,a=d[p]+(d[p+1]-d[p])*(u-i),b=d[p+768]+(d[p+769]-d[p+768])*(u-i); return a+(b-a)*(v-j); }
+
+Bump to v5.2.3.
+
+Also make it set zoom to 50%
+
+
+## Prompt 37 (2026-12-16)
+
+That works, but it shows the Invalid Equation error text, and doesn't do the replacement till the focus leaves the text box. Is it possible to fix this without compromising the functionality in other cases?
+
+Make it wait as long as it takes to trigger the Invalid equation text. Right now, it does the replacement too quickly. Also, instead of doing the replacement, just use the special function behind the scenes to render the text instead of putting it into the equation box.
 
 
 
