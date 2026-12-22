@@ -1626,6 +1626,7 @@
             </h2>
 
             <div class="bg-white w-full">
+                <p id="cymaticsParameterHint" class="mb-2 text-sm text-gray-600">Distance, amplitude, frequency, and phase accept a number or a variable name such as <code>p</code>.</p>
                 <!-- Resonator Settings -->
                 <div class="mb-4">
                     <h3 class="text-lg font-semibold mb-2 text-gray-700">
@@ -1655,10 +1656,12 @@
                                 >Distance from Center</label
                             >
                             <input
-                                type="number" inputmode="none" data-numeric-input
+                                type="text"
                                 id="distanceInput"
                                 name="distanceInput"
-                                step="any"
+                                spellcheck="false"
+                                autocapitalize="off"
+                                aria-describedby="cymaticsParameterHint"
                                 required
                                 class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             />
@@ -1671,7 +1674,6 @@
                     <h3 class="text-lg font-semibold mb-2 text-gray-700">
                         Wave Parameters
                     </h3>
-                    <p id="cymaticsWaveHint" class="mb-2 text-sm text-gray-600">Enter a number or a variable name such as <code>p</code>.</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label
@@ -1685,7 +1687,7 @@
                                 name="amplitudeInput"
                                 spellcheck="false"
                                 autocapitalize="off"
-                                aria-describedby="cymaticsWaveHint"
+                                aria-describedby="cymaticsParameterHint"
                                 required
                                 class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             />
@@ -1702,7 +1704,7 @@
                                 name="frequencyInput"
                                 spellcheck="false"
                                 autocapitalize="off"
-                                aria-describedby="cymaticsWaveHint"
+                                aria-describedby="cymaticsParameterHint"
                                 required
                                 class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             />
@@ -1722,7 +1724,7 @@
                                 name="phaseInput"
                                 spellcheck="false"
                                 autocapitalize="off"
-                                aria-describedby="cymaticsWaveHint"
+                                aria-describedby="cymaticsParameterHint"
                                 required
                                 class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             />
@@ -2024,7 +2026,7 @@
             cyRotateRadians: 'rotateRadians',
             cyWaveform: 'waveform'
         };
-        const cymaticsWaveKeys = ['amplitude', 'frequency', 'phase'];
+        const cymaticsVariableKeys = ['distance', 'amplitude', 'frequency', 'phase'];
         const cymaticsDefaults = {
             numResonators: 2,
             distance: 2,
@@ -4665,8 +4667,8 @@
             let hasAny = false;
             for (const [cyKey, configKey] of Object.entries(CY_PARAM_MAP)) {
                 if (params[cyKey] !== null && typeof params[cyKey] !== 'undefined') {
-                    const value = cymaticsWaveKeys.includes(configKey)
-                        ? parseCymaticsWaveValue(String(params[cyKey])) : params[cyKey];
+                    const value = cymaticsVariableKeys.includes(configKey)
+                        ? parseCymaticsParameterValue(String(params[cyKey])) : params[cyKey];
                     if (value !== undefined) {
                         mapped[configKey] = value;
                         hasAny = true;
@@ -4955,13 +4957,15 @@
         const centerX = width / 2;
         const centerY = height / 2;
 
+        const distance = typeof cfg.distance === 'string'
+            ? parameterControls.values.get(cfg.distance) ?? 1 : cfg.distance;
         const points = uniformly_distributed_points(
             cfg.numResonators,
-            cfg.distance,
+            distance,
             cfg.rotateRadians
         );
 
-        let maxRadius = Math.abs(cfg.distance);
+        let maxRadius = Math.abs(distance);
         if (maxRadius === 0) maxRadius = 1;
         const scale = (Math.min(width, height) * 0.4) / maxRadius;
 
@@ -4992,7 +4996,7 @@
         });
     }
 
-    function parseCymaticsWaveValue(input) {
+    function parseCymaticsParameterValue(input) {
         const text = input.trim();
         if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) {
             const number = Number(text);
@@ -5085,7 +5089,7 @@
 
         const numInput = document.getElementById('numResonatorsInput');
         const distanceInput = document.getElementById('distanceInput');
-        const waveInputs = new Map(cymaticsWaveKeys.map(key => [key, document.getElementById(`${key}Input`)]));
+        const variableInputs = new Map(cymaticsVariableKeys.map(key => [key, document.getElementById(`${key}Input`)]));
         const combineInput = document.getElementById('combineOperatorInput');
         const rotateInput = document.getElementById('rotateRadiansInput');
         const waveformInput = document.getElementById('waveformInput');
@@ -5093,8 +5097,10 @@
         // Initialize inputs from store
         const initial = cymaticsConfig.get();
         numInput.value = initial.numResonators;
-        distanceInput.value = initial.distance;
-        for (const input of waveInputs.values()) input.addEventListener('input', () => input.setCustomValidity(''));
+        for (const [key, input] of variableInputs) {
+            input.value = initial[key];
+            input.addEventListener('input', () => input.setCustomValidity(''));
+        }
         combineInput.value = initial.combineOperator;
         rotateInput.value = initial.rotateRadians;
         waveformInput.value = initial.waveform;
@@ -5104,7 +5110,7 @@
             if (!modal) return;
             if (isOpen) {
                 modal.classList.remove('hidden');
-                for (const [key, input] of waveInputs) {
+                for (const [key, input] of variableInputs) {
                     input.value = cymaticsConfig.get()[key];
                     input.setCustomValidity('');
                 }
@@ -5140,7 +5146,8 @@
             cymaticsConfig.setKey('numResonators', Number(e.target.value || 0));
         });
         distanceInput.addEventListener('input', (e) => {
-            cymaticsConfig.setKey('distance', Number(e.target.value || 0));
+            const distance = parseCymaticsParameterValue(e.target.value);
+            if (distance !== undefined) cymaticsConfig.setKey('distance', distance);
         });
         combineInput.addEventListener('change', (e) => {
             cymaticsConfig.setKey('combineOperator', e.target.value);
@@ -5161,17 +5168,17 @@
         // Insert equation button: use store-backed function, then close modal
         if (insertBtn) {
             insertBtn.addEventListener('click', () => {
-                const wave = {};
-                for (const [key, input] of waveInputs) {
-                    const value = parseCymaticsWaveValue(input.value);
+                const parameters = {};
+                for (const [key, input] of variableInputs) {
+                    const value = parseCymaticsParameterValue(input.value);
                     if (value === undefined) {
                         input.setCustomValidity('Enter a number or an equation variable such as p.');
                         input.reportValidity();
                         return;
                     }
-                    wave[key] = value;
+                    parameters[key] = value;
                 }
-                const cfg = { ...cymaticsConfig.get(), ...wave };
+                const cfg = { ...cymaticsConfig.get(), ...parameters };
                 cymaticsConfig.set(cfg);
                 const cymaticsEqStr = get_cymatics_equation_generator(cfg);
                 insertGeneratedEquation(cymaticsEqStr);

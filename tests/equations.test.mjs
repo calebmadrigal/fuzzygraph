@@ -294,6 +294,34 @@ test('Cymatics keeps amplitude, frequency, and phase variables linked to other e
     }
 });
 
+test('Cymatics can animate the resonator distance with the same variable as other equations', () => {
+    const values = new Map([['d', 2]]);
+    const uniforms = new Map([['d', 'uDistance']]);
+    for (const waveform of CYMATICS_WAVEFORMS) {
+        const source = cymatics_equation_generator(3, 'd', 2, 0.25, 0.4, '+', 0.37, waveform);
+        const wave = parseEquationString(source, values);
+        assert.deepEqual(wave._parameterNames, ['d']);
+        assert.match(compileEquationToGLSL(source, uniforms).statements, /uDistance/);
+        for (const distance of [0, 2, 4, -2]) {
+            values.set('d', distance);
+            const numericWave = parseEquationString(cymatics_equation_generator(3, distance, 2, 0.25, 0.4, '+', 0.37, waveform));
+            closeTo(wave(0.5, 0.75), numericWave(0.5, 0.75));
+        }
+        assert.equal(
+            cymatics_equation_generator(1, 'd', 2, 0.25, 0.4, '+', 0.37, waveform),
+            cymatics_equation_generator(1, 0, 2, 0.25, 0.4, '+', 0.37, waveform)
+        );
+        assert.equal(
+            cymatics_equation_generator(3, '2', 2, 0.25, 0.4, '+', 0.37, waveform),
+            cymatics_equation_generator(3, 2, 2, 0.25, 0.4, '+', 0.37, waveform)
+        );
+    }
+    const shared = parseEquationString('y=d', values);
+    closeTo(shared(0, 0), 2);
+    values.set('d', 4);
+    closeTo(shared(0, 0), 4);
+});
+
 test('new Cymatics waveforms match the phase convention and compile to GLSL', () => {
     assert.deepEqual(CYMATICS_WAVEFORMS, ['sinc', 'sine', 'square', 'sawtooth', 'triangle']);
     const samples = new Map([

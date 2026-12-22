@@ -1,6 +1,7 @@
 export function uniformly_distributed_points(numPoints, distance, rotateRadians = 0) {
     numPoints = Number(numPoints);
-    distance = Number(distance);
+    const numericDistance = Number(distance);
+    const symbolicDistance = typeof distance === 'string' && Number.isNaN(numericDistance);
     rotateRadians = Number(rotateRadians);
 
     if (numPoints === 1) {
@@ -10,13 +11,20 @@ export function uniformly_distributed_points(numPoints, distance, rotateRadians 
     const points = [];
     for (let i = 0; i < numPoints; i++) {
         const angle = (2 * Math.PI * i) / numPoints + rotateRadians;
-        let x = distance * Math.cos(angle);
-        let y = distance * Math.sin(angle);
-
-        if (Math.abs(x) < 1e-6) x = 0;
-        if (Math.abs(y) < 1e-6) y = 0;
-
-        points.push({ x, y });
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        if (symbolicDistance) {
+            points.push({
+                x: symbolicCoordinate(cos, distance),
+                y: symbolicCoordinate(sin, distance)
+            });
+        } else {
+            let x = numericDistance * cos;
+            let y = numericDistance * sin;
+            if (Math.abs(x) < 1e-6) x = 0;
+            if (Math.abs(y) < 1e-6) y = 0;
+            points.push({ x, y });
+        }
     }
     return points;
 }
@@ -60,6 +68,13 @@ const waveformExpressions = {
 };
 
 export const CYMATICS_WAVEFORMS = Object.keys(waveformExpressions);
+
+function symbolicCoordinate(coordinate, distance) {
+    if (Math.abs(coordinate) < Number.EPSILON * 8) return 0;
+    if (coordinate === 1) return distance;
+    if (coordinate === -1) return `-${distance}`;
+    return `${coordinate}*${distance}`;
+}
 
 export function cymatics_equation_generator(
     numPoints,
