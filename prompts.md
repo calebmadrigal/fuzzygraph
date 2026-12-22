@@ -335,12 +335,17 @@ Replace the "Hex Fire Waves" example on the fuzzygraph examples page with a link
 In the digital cymatics equation generator, change "Distance from Center" to allow variable names (not just numbers). Bump to v5.2.5.
 
 
-TODO:
+## Prompt 52 (2026-12-22)
 
+Add this as an example: https://www.fuzzygraph.com/s/9d861664d996 (put it on the far right spot on the top row). Called it "Red sky sun". Use the thumbnail located at ~/Downloads/red_sky_sun_thumb_512.png.
+
+
+TODO:
+* Add sun example: https://www.fuzzygraph.com/s/26ca8c517e46
 * Add Moire Cartesian ovals example: https://www.fuzzygraph.com/s/dbef5e03395e, https://www.fuzzygraph.com/s/7e02a9a44d73
+* Add sun example: https://www.fuzzygraph.com/s/67ec9a2b4ef2
 * Add orbit example: https://www.fuzzygraph.com/s/0166a5b975f1
 * Add Sun, Earth and Moon orbit: https://www.fuzzygraph.com/s/6a0166c1f655
-* Add expanding canceling phase example (4 sources): https://www.fuzzygraph.com/s/9c3cb7240666
 * Controls on grid/axis settings
 * Reflecting boundaries
 * Combine cymatics.art as FuzzyGraph / Cymatics
