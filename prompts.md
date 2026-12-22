@@ -325,6 +325,9 @@ Add an Examples link to the main FuzzyGraph nav bar, just to the left of Help, w
 
 Change the icon color from magenta to white to match the other icon colors.
 
+## Prompt 50 (2026-12-21)
+
+Replace the "Hex Fire Waves" example on the fuzzygraph examples page with a link to this fuzzygraph: https://www.fuzzygraph.com/s/2e41f34c7eba and add a video thumbnail.
 
 TODO:
 
