@@ -1,5 +1,5 @@
 // Browser-local video export with frame-indexed animation and timestamps.
-import { animationPeriod } from './equation_parameters.js';
+import { animationPeriod, animationValue } from './equation_parameters.js';
 import { BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, Output, Quality, canEncodeVideo, Input, BlobSource, MP4, WEBM, EncodedPacketSink, EncodedVideoPacketSource } from 'mediabunny';
 
 export const VIDEO_FORMATS = [
@@ -41,6 +41,14 @@ export function video_plan(tracks, { width, height, fps, cycles }) {
     const duration = totalFrames / fps;
     if (duration > 300) throw new Error('Choose fewer cycles or a faster animation. Exports are limited to five minutes.');
     return { width, height, fps, cycles, framesPerCycle, totalFrames, duration };
+}
+
+// Start from the same step and direction as the live animation.
+export function video_animation_value(track, frame, fps) {
+    const elapsedSteps = Math.floor(frame * track.speed / fps);
+    if (track.step != null && elapsedSteps === 0) return track.value;
+    const step = ((track.step ?? 0) + elapsedSteps) % animationPeriod(track);
+    return animationValue(track, step);
 }
 
 export function even_video_dimensions(width, height) {

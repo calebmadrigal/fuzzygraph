@@ -274,6 +274,33 @@ test('video plans use the longest selected track at the chosen frame rate', asyn
     assert.throws(() => video_plan([], { width: 1280, height: 720, fps: 30, cycles: 1 }), /Add an animation/);
 });
 
+test('video animations retain their individual playback phases and directions', async () => {
+    const { video_animation_value } = await import('../src/js/video.js');
+    const base = { min: -2, max: 2, steps: 4, speed: 4 };
+    const outward = { ...base, mode: 'ping-pong', step: 1, value: -1 };
+    const returning = { ...base, mode: 'ping-pong', step: 7, value: -1 };
+    const frames = track => Array.from({ length: 9 }, (_, frame) => video_animation_value(track, frame, 8));
+    assert.deepEqual(frames(outward), [-1, -1, 0, 0, 1, 1, 2, 2, 1]);
+    assert.deepEqual(frames(returning), [-1, -1, -2, -2, -1, -1, 0, 0, 1]);
+
+    const repeat = { ...base, mode: 'repeat', step: 3, value: 1 };
+    assert.deepEqual(frames(repeat), [1, 1, 2, 2, -2, -2, -1, -1, 0]);
+    const reverse = { ...base, mode: 'reverse-repeat', step: 3, value: -1 };
+    assert.deepEqual(frames(reverse), [-1, -1, -2, -2, 2, 2, 1, 1, 0]);
+
+    const eased = { ...base, mode: 'ping-pong-sine', step: 5 };
+    eased.value = animationValue(eased, eased.step);
+    for (let frame = 0; frame < 16; frame++) {
+        const expectedStep = (eased.step + Math.floor(frame / 2)) % animationPeriod(eased);
+        closeTo(video_animation_value(eased, frame, 8), animationValue(eased, expectedStep));
+    }
+
+    const scrubbed = { ...outward, value: -0.9 };
+    assert.deepEqual(frames(scrubbed).slice(0, 3), [-0.9, -0.9, 0]);
+    const newTrack = { ...outward, step: null, value: 1 };
+    assert.deepEqual(frames(newTrack).slice(0, 3), [-2, -2, -1]);
+});
+
 test('shared variables group non-adjacent equations transitively in equation order', () => {
     assert.deepEqual(groupEquations([['p'], [], ['q', 'p'], ['q'], ['r'], ['r']]), [[0, 2, 3], [1], [4, 5]]);
 });

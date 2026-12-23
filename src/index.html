@@ -1894,11 +1894,11 @@
         import { version as APP_VERSION } from '../package.json';
         import { COMBINE_MODES, DEFAULT_COMBINE_MODE, createEquation, normalizeEquations } from './js/equations.js';
         import { resolveEquationShortcut } from './js/equation_shortcuts.js';
-        import { animationPeriod, animationValue, createEquationParameterControls } from './js/equation_parameters.js';
+        import { createEquationParameterControls } from './js/equation_parameters.js';
         import { editExactValue } from './js/exact_slider.js';
         import { compactShareConfig, GRAPH_DEFAULTS } from './js/share_url.js';
         import { shortenShareUrl } from '../cloudflare/online.mjs';
-        import { even_video_dimensions, flight_video_plan, record_video, video_filename, video_plan } from './js/video.js';
+        import { even_video_dimensions, flight_video_plan, record_video, video_animation_value, video_filename, video_plan } from './js/video.js';
         import { bindZoomFlight, flightDuration, flightState } from './js/zoom_flight.js';
         import { atom, map } from "nanostores";
         //import { evaluate_cmap, data as js_colormaps_data } from "./js/js-colormaps";
@@ -2959,8 +2959,7 @@
             return frame => {
                 const view = { ...graph };
                 for (const track of tracks) {
-                    const step = Math.floor(frame * track.speed / plan.fps) % animationPeriod(track);
-                    const value = animationValue(track, step);
+                    const value = video_animation_value(track, frame, plan.fps);
                     if (track.rowIndices) values.set(track.name, value);
                     else if (track.key === 'rotationDegrees') {
                         view.rotationRadians = toRadians(value);

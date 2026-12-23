@@ -463,7 +463,7 @@ export function createEquationParameterControls(template, list, repaint, { playA
     },
     exportTracks() {
       prune();
-      return Array.from(tracks, track => ({ ...snapshot(track, false), id: track.id,
+      return Array.from(tracks, track => ({ ...snapshot(track, false), step: track.step, id: track.id,
         label: track.listTitle.textContent, key: track.setting,
         integer: track.integer, period: track.period,
         rowIndices: track.rows ? [...track.rows].map(row => Number(row.dataset.equationIndex)) : null }));

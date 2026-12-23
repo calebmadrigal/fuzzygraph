@@ -339,8 +339,16 @@ In the digital cymatics equation generator, change "Distance from Center" to all
 
 Add this as an example: https://www.fuzzygraph.com/s/9d861664d996 (put it on the far right spot on the top row). Called it "Red sky sun". Use the thumbnail located at ~/Downloads/red_sky_sun_thumb_512.png.
 
+## Prompt 53 (2026-12-23)
+
+There's a bug with the video saving where the variables phase are not being saved correctly for video, but they are working for share and save html. Bump to v5.2.6
+
 
 TODO:
+* Check video save logic for preserving variable phase
+* 8 rotated sines example: https://fuzzygraph.com/s/5a716c62d141
+* Add updown/leftright arrows example: https://www.fuzzygraph.com/s/61db33bf619a
+* Add sine convolution example: https://www.fuzzygraph.com/s/406a23a0070b
 * Add sun example: https://www.fuzzygraph.com/s/26ca8c517e46
 * Add Moire Cartesian ovals example: https://www.fuzzygraph.com/s/dbef5e03395e, https://www.fuzzygraph.com/s/7e02a9a44d73
 * Add sun example: https://www.fuzzygraph.com/s/67ec9a2b4ef2
