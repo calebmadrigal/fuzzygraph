@@ -341,11 +341,16 @@ Add this as an example: https://www.fuzzygraph.com/s/9d861664d996 (put it on the
 
 ## Prompt 53 (2026-12-23)
 
-There's a bug with the video saving where the variables phase are not being saved correctly for video, but they are working for share and save html. Bump to v5.2.6
+There's a bug with the video saving where the variables phase are not being saved correctly for video, but they are working for share and save html. Bump to v5.2.6.
+
+## Prompt 54 (2026-12-23)
+
+Change default equation/settings such that the animation variable a goes from 0.00001 to 5 (instead of -3 to 3). Also change the speed from 60 to 30. Bump to v5.2.7.
+
 
 
 TODO:
-* Check video save logic for preserving variable phase
+* Cross-hairs circular orbit example: https://www.fuzzygraph.com/s/1c4e7f29d6b8
 * 8 rotated sines example: https://fuzzygraph.com/s/5a716c62d141
 * Add updown/leftright arrows example: https://www.fuzzygraph.com/s/61db33bf619a
 * Add sine convolution example: https://www.fuzzygraph.com/s/406a23a0070b
@@ -354,6 +359,7 @@ TODO:
 * Add sun example: https://www.fuzzygraph.com/s/67ec9a2b4ef2
 * Add orbit example: https://www.fuzzygraph.com/s/0166a5b975f1
 * Add Sun, Earth and Moon orbit: https://www.fuzzygraph.com/s/6a0166c1f655
+* Oscillating seed of life: https://fuzzygraph.com/s/a825c410e4eb
 * Controls on grid/axis settings
 * Reflecting boundaries
 * Combine cymatics.art as FuzzyGraph / Cymatics

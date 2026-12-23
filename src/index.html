@@ -1933,7 +1933,7 @@
 
         const equations = atom([{
             ...createEquation('y ≈ a*x^2'),
-            parameters: [{ name: 'a', min: -3, max: 3, value: -3, mode: 'ping-pong-sine', steps: 60, speed: 60, playing: true, step: 0 }]
+            parameters: [{ name: 'a', min: 0.00001, max: 5, value: 0.00001, mode: 'ping-pong-sine', steps: 60, speed: 30, playing: true, step: 0 }]
         }]);
         const combineMode = atom(GRAPH_DEFAULTS.combineMode);
         const max_iterations = atom(GRAPH_DEFAULTS.max_iterations);
