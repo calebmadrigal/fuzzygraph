@@ -698,6 +698,7 @@
                             <option value="continuous">Continuous</option>
                             <option value="square">Square Tiles</option>
                             <option value="hexagon">Hexagon Tiles</option>
+                            <option value="triangle">Triangle Tiles</option>
                         </select>
                         <div id="tileSettings" class="hidden space-y-2 pt-2">
                             <label for="tileSize" class="block text-sm font-medium text-gray-700">Tile Size (px)</label>
@@ -1431,7 +1432,7 @@
                     <p>Turns the X and Y Axes on or off</p>
                     <br />
                     <h3 class="font-bold">Render Mode</h3>
-                    <p>Continuous shows the original graph. Square Tiles and Hexagon Tiles use the nearest rendered graph sample to each tile center. Tile size is the square side or hexagon flat-to-flat width in rendered pixels; Tile Gap sets the black space between adjacent tiles in pixels, from zero to the tile size. Rotation is counterclockwise, and positive offsets move the grid right or up, independently of the equation.</p>
+                    <p>Continuous shows the original graph. Square, Hexagon, and Triangle Tiles use the nearest rendered graph sample to each tile center. Tile Size measures the side of a square or equilateral triangle, or the flat-to-flat width of a hexagon. Tile Gap sets the black space between adjacent tiles. Both use rendered pixels. Rotation is counterclockwise, and positive offsets move the grid right or up, independently of the equation.</p>
                     <br />
                     <h3 class="font-bold">Fullscreen</h3>
                     <p>The fullscreen button below the view controls hides the sidebar and top bar. Press Escape or click the button again to exit. Your previous sidebar layout is restored.</p>
@@ -1930,7 +1931,7 @@
         import { createEquationParameterControls } from './js/equation_parameters.js';
         import { editExactValue } from './js/exact_slider.js';
         import { compactShareConfig, GRAPH_DEFAULTS } from './js/share_url.js';
-        import { normalizeTileSettings, TILE_DEFAULTS } from './js/tiles.js';
+        import { normalizeTileSettings, tileGapLimit, TILE_DEFAULTS } from './js/tiles.js';
         import { shortenShareUrl } from '../cloudflare/online.mjs';
         import { even_video_dimensions, flight_video_plan, record_video, video_animation_value, video_filename, video_plan } from './js/video.js';
         import { bindZoomFlight, flightDuration, flightState } from './js/zoom_flight.js';
@@ -3998,7 +3999,7 @@
             renderModeSelect.value = settings.renderMode;
             document.getElementById('tileSettings').classList.toggle('hidden', settings.renderMode === 'continuous');
             for (const input of tileInputs) input.value = settings[input.id];
-            document.getElementById('tileGap').max = settings.tileSize;
+            document.getElementById('tileGap').max = tileGapLimit(settings.renderMode, settings.tileSize);
             scheduleRepaint();
         });
         renderModeSelect.addEventListener('change', () => {

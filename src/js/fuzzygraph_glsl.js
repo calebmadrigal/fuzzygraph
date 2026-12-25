@@ -8,7 +8,7 @@ const math = create(all);
 import { COLOR_TABLE_SIZE, getGraphColormap } from './ga_color.js';
 import { compileEquationToGLSL, COMPLEX_GLSL } from './equation_glsl.js';
 import { calculateFractalCPU, createFractalFieldRenderer, fractalState, fractalView, parseFractalRow } from './fractal_rows.js';
-import { normalizeTileSettings, tileSamplePixel, TILE_GLSL } from './tiles.js';
+import { normalizeTileSettings, RENDER_MODES, tileSamplePixel, TILE_GLSL } from './tiles.js';
 import { combineEquationValues, DEFAULT_COMBINE_MODE, equationSmoothingExponent, RESIDUAL_LIMIT } from './equations.js';
 
 export const ZOOM_RATE = 1.5;
@@ -1045,7 +1045,7 @@ function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMa
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uFuzzy'), fuzzyValue);
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uAlpha'), 1.0);
   const { renderMode, tileSize, tileGap, tileRotation, tileOffsetX, tileOffsetY } = tileSettings;
-  gl.uniform1i(gl.getUniformLocation(glState.program, 'uTileMode'), renderMode === 'square' ? 1 : renderMode === 'hexagon' ? 2 : 0);
+  gl.uniform1i(gl.getUniformLocation(glState.program, 'uTileMode'), RENDER_MODES.indexOf(renderMode));
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uTileSize'), tileSize);
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uTileGap'), tileGap);
   const angle = tileRotation * Math.PI / 180;

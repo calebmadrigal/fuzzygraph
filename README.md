@@ -5,7 +5,7 @@
 # Features
 
 - Visualizes graphs as colorful gradients, with weighted equation rows and Multiply, Overlay, Intersection, and Addition combine modes.
-- Under **View Controls**, switch Render Mode from Continuous to Square Tiles or Hexagon Tiles to sample the graph on a discrete grid. Customize the tile size, gap, rotation, and X/Y offset. Sizes, gaps, and offsets use rendered pixels (hexagons use their flat-to-flat width); the grid stays fixed relative to the view when the graph is panned or zoomed.
+- Under **View Controls**, switch Render Mode from Continuous to Square Tiles, Hexagon Tiles, or Triangle Tiles to sample the graph on a discrete grid. Customize the tile size, gap, rotation, and X/Y offset. Sizes, gaps, and offsets use rendered pixels (squares and equilateral triangles use their side length, and hexagons use their flat-to-flat width); the grid stays fixed relative to the view when the graph is panned or zoomed.
 - FuzzyGraph is a [Single-File Web App](https://gods.art/articles/single_file_web_apps.html) - a single fully self-contained HTML file (with no external dependencies) which can downloaded and run offline
 - Install the hosted FuzzyGraph app from a compatible browser on desktop or mobile. Open it once online to cache the app for offline use.
 - No sign-ups, cookies, or analytics.

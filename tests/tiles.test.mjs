@@ -41,6 +41,25 @@ test('hex tiles use staggered centers on a regular triangular lattice', () => {
     assert.deepEqual(tileSamplePixel(50, 30, 100, 100, rotated), [50, 30]);
 });
 
+test('triangle tiles alternate orientation and sample their centroids across the grid', () => {
+    const settings = {renderMode: 'triangle', tileSize: 30};
+    assert.deepEqual(tileSamplePixel(50, 50, 100, 100, settings), [50, 50]);
+    assert.deepEqual(tileSamplePixel(50, 57, 100, 100, settings), [50, 50]);
+    assert.deepEqual(tileSamplePixel(50, 59, 100, 100, settings), [50, 67]);
+    assert.deepEqual(tileSamplePixel(65, 41, 100, 100, settings), [65, 41]);
+    assert.deepEqual(tileSamplePixel(35, 41, 100, 100, settings), [35, 41]);
+    assert.deepEqual(tileSamplePixel(65, 24, 100, 100, settings), [65, 24]);
+    assert.deepEqual(tileSamplePixel(41, 35, 100, 100, {...settings, tileRotation: 90}), [41, 35]);
+    assert.deepEqual(tileSamplePixel(53, 46, 100, 100, {...settings, tileOffsetX: 3, tileOffsetY: 4}), [53, 46]);
+    const gap = {...settings, tileGap: 4};
+    assert.equal(tileSamplePixel(50, 57, 100, 100, gap), null);
+    assert.equal(tileSamplePixel(50, 59, 100, 100, gap), null);
+    assert.equal(tileSamplePixel(60, 50, 100, 100, gap), null);
+    assert.deepEqual(tileSamplePixel(50, 56, 100, 100, gap), [50, 50]);
+    assert.equal(normalizeTileSettings({...settings, tileGap: 30}).tileGap, 30 / Math.sqrt(3));
+    assert.equal(tileSamplePixel(50, 50, 100, 100, {...settings, tileGap: 30}), null);
+});
+
 test('gaps leave tile centers fixed and exclude the space between adjacent edges', () => {
     for (const renderMode of ['square', 'hexagon']) {
         const settings = {renderMode, tileSize: 20, tileGap: 4};
@@ -63,6 +82,9 @@ test('share URLs retain non-default tile appearance and omit default controls', 
     const appearance = {renderMode: 'hexagon', tileSize: 32, tileGap: 4,
         tileRotation: 15, tileOffsetX: 7, tileOffsetY: -3};
     assert.deepEqual(compactShareConfig({...GRAPH_DEFAULTS, equations}), {equations: [{text: 'y=x'}]});
-    assert.deepEqual(compactShareConfig({...GRAPH_DEFAULTS, equations, ...appearance}),
-        {...appearance, equations: [{text: 'y=x'}]});
+    for (const renderMode of ['hexagon', 'triangle']) {
+        const settings = {...appearance, renderMode};
+        assert.deepEqual(compactShareConfig({...GRAPH_DEFAULTS, equations, ...settings}),
+            {...settings, equations: [{text: 'y=x'}]});
+    }
 });

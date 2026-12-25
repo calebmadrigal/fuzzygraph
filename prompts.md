@@ -351,6 +351,10 @@ Change default equation/settings such that the animation variable a goes from 0.
 
 Add tiles to FuzzyGraph (/Users/caleb/Repos/fuzzygraph). Add a new Render Mode control in the View Control setting below Show Axes. It will be a dropdown with the following: Continuous, Square Tiles, Hexagon Tiles, and implement the Square Tile and Hexagon Tile logic. Allow tile size to be defined in pixels. also allow the tile gap, Tile Rotation,, Tile offset X and tile offset y settings. Bump to v5.3.0.
 
+## Prompt 56 (2026-12-25)
+
+Add triangle tiles. Bump to v5.3.1.
+
 
 TODO:
 * Cross-hairs circular orbit example: https://www.fuzzygraph.com/s/1c4e7f29d6b8
