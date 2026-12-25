@@ -347,11 +347,15 @@ There's a bug with the video saving where the variables phase are not being save
 
 Change default equation/settings such that the animation variable a goes from 0.00001 to 5 (instead of -3 to 3). Also change the speed from 60 to 30. Bump to v5.2.7.
 
+## Prompt 55 (2026-12-25)
+
+Add tiles to FuzzyGraph (/Users/caleb/Repos/fuzzygraph). Add a new Render Mode control in the View Control setting below Show Axes. It will be a dropdown with the following: Continuous, Square Tiles, Hexagon Tiles, and implement the Square Tile and Hexagon Tile logic. Allow tile size to be defined in pixels. also allow the tile gap, Tile Rotation,, Tile offset X and tile offset y settings. Bump to v5.3.0.
 
 
 TODO:
 * Cross-hairs circular orbit example: https://www.fuzzygraph.com/s/1c4e7f29d6b8
 * 8 rotated sines example: https://fuzzygraph.com/s/5a716c62d141
+* Add "agent" example: https://fuzzygraph.com/s/f80ee268e6b6 
 * Add updown/leftright arrows example: https://www.fuzzygraph.com/s/61db33bf619a
 * Add sine convolution example: https://www.fuzzygraph.com/s/406a23a0070b
 * Add sun example: https://www.fuzzygraph.com/s/26ca8c517e46

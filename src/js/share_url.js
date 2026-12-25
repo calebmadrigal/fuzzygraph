@@ -1,3 +1,4 @@
+import { TILE_DEFAULTS } from './tiles.js';
 import { createEquation, DEFAULT_COMBINE_MODE } from './equations.js';
 import { clampAnimationValue, createParameter } from './equation_parameters.js';
 
@@ -21,6 +22,7 @@ export const GRAPH_DEFAULTS = Object.freeze({
   zoom: 1,
   rotationDegrees: 0,
   showAxes: true,
+  ...TILE_DEFAULTS,
   advancedMode: false,
   minOverride: null,
   maxOverride: ''

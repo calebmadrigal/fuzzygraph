@@ -692,6 +692,36 @@
                         </button>
                     </div>
 
+                    <div class="mt-4 space-y-2">
+                        <label for="renderMode" class="block text-sm font-medium text-gray-700">Render Mode</label>
+                        <select id="renderMode" class="w-full border border-gray-300 rounded-md">
+                            <option value="continuous">Continuous</option>
+                            <option value="square">Square Tiles</option>
+                            <option value="hexagon">Hexagon Tiles</option>
+                        </select>
+                        <div id="tileSettings" class="hidden space-y-2 pt-2">
+                            <label for="tileSize" class="block text-sm font-medium text-gray-700">Tile Size (px)</label>
+                            <input id="tileSize" type="number" inputmode="none" data-numeric-input min="1" max="4096" step="any" required
+                                class="w-full border border-gray-300 rounded-md">
+                            <label for="tileGap" class="block text-sm font-medium text-gray-700">Tile Gap (px)</label>
+                            <input id="tileGap" type="number" inputmode="none" data-numeric-input min="0" step="any" required
+                                class="w-full border border-gray-300 rounded-md">
+                            <label for="tileRotation" class="block text-sm font-medium text-gray-700">Tile Rotation (°)</label>
+                            <input id="tileRotation" type="number" inputmode="none" data-numeric-input step="any" required
+                                class="w-full border border-gray-300 rounded-md">
+                            <div class="grid grid-cols-2 gap-2">
+                                <label for="tileOffsetX" class="block text-sm font-medium text-gray-700">Tile Offset X (px)
+                                    <input id="tileOffsetX" type="number" inputmode="none" data-numeric-input min="-100000" max="100000" step="any" required
+                                        class="mt-1 w-full border border-gray-300 rounded-md">
+                                </label>
+                                <label for="tileOffsetY" class="block text-sm font-medium text-gray-700">Tile Offset Y (px)
+                                    <input id="tileOffsetY" type="number" inputmode="none" data-numeric-input min="-100000" max="100000" step="any" required
+                                        class="mt-1 w-full border border-gray-300 rounded-md">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
 
                 <!-- Advanced Controls Section -->
@@ -1400,6 +1430,9 @@
                     <h3 class="font-bold">Show Axes</h3>
                     <p>Turns the X and Y Axes on or off</p>
                     <br />
+                    <h3 class="font-bold">Render Mode</h3>
+                    <p>Continuous shows the original graph. Square Tiles and Hexagon Tiles use the nearest rendered graph sample to each tile center. Tile size is the square side or hexagon flat-to-flat width in rendered pixels; Tile Gap sets the black space between adjacent tiles in pixels, from zero to the tile size. Rotation is counterclockwise, and positive offsets move the grid right or up, independently of the equation.</p>
+                    <br />
                     <h3 class="font-bold">Fullscreen</h3>
                     <p>The fullscreen button below the view controls hides the sidebar and top bar. Press Escape or click the button again to exit. Your previous sidebar layout is restored.</p>
                 </div>
@@ -1897,6 +1930,7 @@
         import { createEquationParameterControls } from './js/equation_parameters.js';
         import { editExactValue } from './js/exact_slider.js';
         import { compactShareConfig, GRAPH_DEFAULTS } from './js/share_url.js';
+        import { normalizeTileSettings, TILE_DEFAULTS } from './js/tiles.js';
         import { shortenShareUrl } from '../cloudflare/online.mjs';
         import { even_video_dimensions, flight_video_plan, record_video, video_animation_value, video_filename, video_plan } from './js/video.js';
         import { bindZoomFlight, flightDuration, flightState } from './js/zoom_flight.js';
@@ -1940,6 +1974,7 @@
         const threshold = atom(GRAPH_DEFAULTS.threshold);
         const fuzzyLevel = atom(GRAPH_DEFAULTS.fuzzyLevel);
         const showAxes = atom(GRAPH_DEFAULTS.showAxes);
+        const tileSettings = atom(normalizeTileSettings());
         const colorMap = atom(GRAPH_DEFAULTS.colorMap);
         const reverseColor = atom(GRAPH_DEFAULTS.reverseColor);
         const invertColor = atom(GRAPH_DEFAULTS.invertColor);
@@ -2156,6 +2191,7 @@
                 yHeight: getYHeight(),
                 zoom: zoom.get(),
                 showAxes: showAxes.get(),
+                ...tileSettings.get(),
                 minOverride: minOverride.get(),
                 maxOverride: maxOverride.get(),
                 rotationRadians: toRadians(rotationDegrees.get())
@@ -3954,6 +3990,32 @@
             scheduleRepaint();
         });
 
+        // CONTROL PANEL / Render Mode
+        const renderModeSelect = document.getElementById('renderMode');
+        const tileKeys = Object.keys(TILE_DEFAULTS);
+        const tileInputs = tileKeys.filter(key => key !== 'renderMode').map(key => document.getElementById(key));
+        tileSettings.subscribe(settings => {
+            renderModeSelect.value = settings.renderMode;
+            document.getElementById('tileSettings').classList.toggle('hidden', settings.renderMode === 'continuous');
+            for (const input of tileInputs) input.value = settings[input.id];
+            document.getElementById('tileGap').max = settings.tileSize;
+            scheduleRepaint();
+        });
+        renderModeSelect.addEventListener('change', () => {
+            tileSettings.set(normalizeTileSettings({ ...tileSettings.get(), renderMode: renderModeSelect.value }));
+        });
+        for (const input of tileInputs) {
+            const commit = () => {
+                if (Number.isFinite(input.valueAsNumber)) {
+                    tileSettings.set(normalizeTileSettings({ ...tileSettings.get(), [input.id]: input.valueAsNumber }));
+                } else input.value = tileSettings.get()[input.id];
+            };
+            input.addEventListener('change', commit);
+            input.addEventListener('keydown', event => {
+                if (event.key === 'Enter') input.blur();
+            });
+        }
+
         // CONTROL PANEL / Color map
         function getColorMapList() {
             // TODO: CUSTOM item which opens a textarea for js code function color(value, min, max)
@@ -4107,7 +4169,7 @@
         const ctx = canvas.getContext('2d');
 
         const flightLookKeys = ['combineMode', 'fuzzyLevel', 'colorMap', 'reverseColor', 'invertColor', 'colorStart',
-            'colorCycles', 'hueShiftDegrees', 'saturationPercent', 'luminosityPercent', 'minOverride', 'maxOverride', 'showAxes'];
+            'colorCycles', 'hueShiftDegrees', 'saturationPercent', 'luminosityPercent', 'minOverride', 'maxOverride', 'showAxes', ...tileKeys];
         function prepareFlightPlayback(take) {
             const values = new Map();
             const scenes = new Map();
@@ -4707,6 +4769,7 @@
                 zoom: zoom.get(),
                 rotationDegrees: rotationDegrees.get(),
                 showAxes: showAxes.get(),
+                ...tileSettings.get(),
                 advancedMode: advancedMode.get(),
                 minOverride: minOverride.get(),
                 maxOverride: maxOverride.get(),
@@ -4786,6 +4849,10 @@
             }
             if (configObj['showAxes'] !== null && typeof configObj['showAxes'] !== 'undefined') {
                 showAxes.set(configObj['showAxes']);
+            }
+            if (legacy || Array.isArray(configObj.equations) || tileKeys.some(key => Object.hasOwn(configObj, key)) ||
+                Object.keys(CY_PARAM_MAP).some(key => Object.hasOwn(configObj, key))) {
+                tileSettings.set(normalizeTileSettings(configObj));
             }
             if (configObj['colorMap'] !== null && typeof configObj['colorMap'] !== 'undefined') {
                 colorMap.set(configObj['colorMap']);

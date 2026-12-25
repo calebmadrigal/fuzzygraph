@@ -8,6 +8,7 @@ const math = create(all);
 import { COLOR_TABLE_SIZE, getGraphColormap } from './ga_color.js';
 import { compileEquationToGLSL, COMPLEX_GLSL } from './equation_glsl.js';
 import { calculateFractalCPU, createFractalFieldRenderer, fractalState, fractalView, parseFractalRow } from './fractal_rows.js';
+import { normalizeTileSettings, tileSamplePixel, TILE_GLSL } from './tiles.js';
 import { combineEquationValues, DEFAULT_COMBINE_MODE, equationSmoothingExponent, RESIDUAL_LIMIT } from './equations.js';
 
 export const ZOOM_RATE = 1.5;
@@ -876,6 +877,7 @@ uniform float uRawMin;
 uniform float uRawMax;
 uniform float uFuzzy;
 uniform float uAlpha;
+${TILE_GLSL}
 
 float transfer(float value) {
   if (uFuzzy >= 1.0) {
@@ -887,12 +889,23 @@ float transfer(float value) {
 }
 
 void main() {
-  vec2 uv = vec2(gl_FragCoord.x / uResolution.x, 1.0 - (gl_FragCoord.y / uResolution.y));
-  float value = texture(uValues, uv).r;
+  float coverage;
+  vec2 samplePoint = tileSamplePoint(gl_FragCoord.xy, uResolution, coverage);
+  vec2 rasterPoint = vec2(samplePoint.x, uResolution.y - samplePoint.y);
+  float value;
+  if (uTileMode == 0) {
+    // Keep the original sampling path for continuous graphs.
+    vec2 uv = vec2(gl_FragCoord.x / uResolution.x, 1.0 - (gl_FragCoord.y / uResolution.y));
+    value = texture(uValues, uv).r;
+  } else {
+    // Clamp the sample for partly visible tiles with off-canvas centers.
+    ivec2 pixel = ivec2(clamp(floor(rasterPoint), vec2(0.0), uResolution - 1.0));
+    value = texelFetch(uValues, pixel, 0).r;
+  }
   float modified = transfer(value);
   float t = clamp((modified - uNormMin) / max(1e-6, uNormMax - uNormMin), 0.0, 1.0);
   vec4 cmap = texture(uColormap, vec2(t, 0.5));
-  outColor = vec4(cmap.rgb, 1.0);
+  outColor = vec4(cmap.rgb * coverage, 1.0);
 }`;
 
 const glState = {
@@ -993,7 +1006,7 @@ function uploadColormapTexture(colormapName, reverseColor, invertColor, colorSta
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, COLOR_TABLE_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, lut);
 }
 
-function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMax, fuzzyValue, colormapName, reverseColor, invertColor, colorStart, colorCycles, hueShiftDegrees, saturationPercent, luminosityPercent) {
+function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMax, fuzzyValue, colormapName, reverseColor, invertColor, colorStart, colorCycles, hueShiftDegrees, saturationPercent, luminosityPercent, tileSettings) {
   ensureCanvasSize(canvasElem);
   const width = canvasElem.width;
   const height = canvasElem.height;
@@ -1031,6 +1044,13 @@ function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMa
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uRawMax'), rawMax);
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uFuzzy'), fuzzyValue);
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uAlpha'), 1.0);
+  const { renderMode, tileSize, tileGap, tileRotation, tileOffsetX, tileOffsetY } = tileSettings;
+  gl.uniform1i(gl.getUniformLocation(glState.program, 'uTileMode'), renderMode === 'square' ? 1 : renderMode === 'hexagon' ? 2 : 0);
+  gl.uniform1f(gl.getUniformLocation(glState.program, 'uTileSize'), tileSize);
+  gl.uniform1f(gl.getUniformLocation(glState.program, 'uTileGap'), tileGap);
+  const angle = tileRotation * Math.PI / 180;
+  gl.uniform2f(gl.getUniformLocation(glState.program, 'uTileRotation'), Math.cos(angle), Math.sin(angle));
+  gl.uniform2f(gl.getUniformLocation(glState.program, 'uTileOffset'), tileOffsetX, tileOffsetY);
 
   gl.viewport(0, 0, width, height);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -1085,6 +1105,7 @@ export function displayGraph(graphParams, canvasElem) {
   const normMin = applyFuzzyTransfer(minVal, minVal, maxVal, graphParams['fuzzyLevel'], 1.0);
   const normMax = applyFuzzyTransfer(maxVal, minVal, maxVal, graphParams['fuzzyLevel'], 1.0);
 
+  const tileSettings = normalizeTileSettings(graphParams);
   renderToCanvas(canvasElem,
       pixelValues['fromGPU'] ? null : pixelValues['pixelValues'],
       minVal,
@@ -1099,12 +1120,23 @@ export function displayGraph(graphParams, canvasElem) {
       graphParams['colorCycles'],
       graphParams['hueShiftDegrees'] ?? 0,
       graphParams['saturationPercent'] ?? 0,
-      graphParams['luminosityPercent'] ?? 0);
+      graphParams['luminosityPercent'] ?? 0,
+      tileSettings);
 
   if (graphParams['showAxes']) {
     const windowBounds2 = calcWindowBounds(graphParams['xCenter'], graphParams['yCenter'], graphParams['yHeight'], canvasWidth, canvasHeight);
     drawAxes(canvasElem, graphParams['xCenter'], graphParams['yCenter'], windowBounds2['xMin'], windowBounds2['xMax'], windowBounds2['yMin'], windowBounds2['yMax']);
   }
 
+  if (tileSettings.renderMode !== 'continuous') {
+    // Keep the residual shown on hover consistent with the sampled tile color.
+    const sourceSample = pixelValues.sample;
+    return { ...pixelValues, sample(x, y) {
+      const sample = tileSamplePixel(x, y, canvasWidth, canvasHeight, tileSettings);
+      if (!sample) return NaN;
+      const [sx, sy] = sample;
+      return sourceSample ? sourceSample(sx, sy) : pixelValues.pixelValues[sy * canvasWidth + sx];
+    } };
+  }
   return pixelValues;
 }
