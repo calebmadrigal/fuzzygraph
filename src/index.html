@@ -699,7 +699,43 @@
                             <option value="square">Square Tiles</option>
                             <option value="hexagon">Hexagon Tiles</option>
                             <option value="triangle">Triangle Tiles</option>
+                            <option value="dither">Dither</option>
+                            <option value="grain">Grain</option>
                         </select>
+                        <div id="grainControls" class="pt-2" hidden>
+                            <div class="range-value-field">
+                                <label for="grainAmountInput" class="block text-sm font-medium text-gray-600">
+                                    Grain amount<button id="grainAmountDisplay" type="button">30%</button>
+                                </label>
+                                <input type="range" id="grainAmountInput" min="0" max="100" step="any" value="30" class="color-range">
+                            </div>
+                            <div class="range-value-field">
+                                <label for="grainSizeInput" class="block text-sm font-medium text-gray-600">
+                                    Grain size<button id="grainSizeDisplay" type="button">1 px</button>
+                                </label>
+                                <input type="range" id="grainSizeInput" min="1" max="16" step="1" value="1" class="color-range">
+                            </div>
+                        </div>
+                        <div id="ditherControls" class="pt-2" hidden>
+                            <div class="range-value-field">
+                                <label for="ditherSizeInput" class="block text-sm font-medium text-gray-600">
+                                    Dither size<button id="ditherSizeDisplay" type="button">4 px</button>
+                                </label>
+                                <input type="range" id="ditherSizeInput" min="1" max="16" step="1" value="4" class="color-range">
+                            </div>
+                            <div class="range-value-field">
+                                <label for="ditherLevelsInput" class="block text-sm font-medium text-gray-600">
+                                    Color levels<button id="ditherLevelsDisplay" type="button">16</button>
+                                </label>
+                                <input type="range" id="ditherLevelsInput" min="2" max="256" step="1" value="16" class="color-range">
+                            </div>
+                            <div class="range-value-field">
+                                <label for="ditherStrengthInput" class="block text-sm font-medium text-gray-600">
+                                    Dither strength<button id="ditherStrengthDisplay" type="button">100%</button>
+                                </label>
+                                <input type="range" id="ditherStrengthInput" min="0" max="100" step="any" value="100" class="color-range">
+                            </div>
+                        </div>
                         <div id="tileSettings" class="hidden space-y-2 pt-2">
                             <label for="tileSize" class="block text-sm font-medium text-gray-700">Tile Size (px)</label>
                             <input id="tileSize" type="number" inputmode="none" data-numeric-input min="1" max="4096" step="any" required
@@ -1434,6 +1470,8 @@
                     <h3 class="font-bold">Render Mode</h3>
                     <p>Continuous shows the original graph. Square, Hexagon, and Triangle Tiles use the nearest rendered graph sample to each tile center. Tile Size measures the side of a square or equilateral triangle, or the flat-to-flat width of a hexagon. Tile Gap sets the black space between adjacent tiles. Both use rendered pixels. Rotation is counterclockwise, and positive offsets move the grid right or up, independently of the equation.</p>
                     <br />
+                    <p>Grain adds brightness variation to the graph. Dither blends adjacent color levels with an ordered pattern. At zero strength the levels form solid bands. Fewer color levels make the pattern more visible. Grain size and Dither size use rendered pixels. Both patterns stay fixed on screen during animation.</p>
+                    <br />
                     <h3 class="font-bold">Fullscreen</h3>
                     <p>The fullscreen button below the view controls hides the sidebar and top bar. Press Escape or click the button again to exit. Your previous sidebar layout is restored.</p>
                 </div>
@@ -1931,7 +1969,8 @@
         import { createEquationParameterControls } from './js/equation_parameters.js';
         import { editExactValue } from './js/exact_slider.js';
         import { compactShareConfig, GRAPH_DEFAULTS } from './js/share_url.js';
-        import { normalizeTileSettings, tileGapLimit, TILE_DEFAULTS } from './js/tiles.js';
+        import { normalizeTileSettings, tileGapLimit, TILE_DEFAULTS, TILE_MODES } from './js/tiles.js';
+        import { FILTER_DEFAULTS, importedRenderMode, normalizeFilterSettings } from './js/filters.js';
         import { shortenShareUrl } from '../cloudflare/online.mjs';
         import { even_video_dimensions, flight_video_plan, record_video, video_animation_value, video_filename, video_plan } from './js/video.js';
         import { bindZoomFlight, flightDuration, flightState } from './js/zoom_flight.js';
@@ -1976,6 +2015,22 @@
         const fuzzyLevel = atom(GRAPH_DEFAULTS.fuzzyLevel);
         const showAxes = atom(GRAPH_DEFAULTS.showAxes);
         const tileSettings = atom(normalizeTileSettings());
+        const filterKeys = Object.keys(FILTER_DEFAULTS);
+        const filterStores = Object.fromEntries(filterKeys.map(key => [key, atom(FILTER_DEFAULTS[key])]));
+        function currentFilters() {
+            const mode = tileSettings.get().renderMode;
+            if (mode === 'grain') {
+                return { grainAmount: filterStores.grainAmount.get(), grainSize: filterStores.grainSize.get() };
+            }
+            if (mode === 'dither') {
+                return {
+                    ditherSize: filterStores.ditherSize.get(), ditherLevels: filterStores.ditherLevels.get(),
+                    ditherStrength: filterStores.ditherStrength.get(),
+                    ...(filterStores.ditherMode.get() === 'blue-noise' ? { ditherMode: 'blue-noise' } : {})
+                };
+            }
+            return {};
+        }
         const colorMap = atom(GRAPH_DEFAULTS.colorMap);
         const reverseColor = atom(GRAPH_DEFAULTS.reverseColor);
         const invertColor = atom(GRAPH_DEFAULTS.invertColor);
@@ -2193,6 +2248,7 @@
                 zoom: zoom.get(),
                 showAxes: showAxes.get(),
                 ...tileSettings.get(),
+                ...currentFilters(),
                 minOverride: minOverride.get(),
                 maxOverride: maxOverride.get(),
                 rotationRadians: toRadians(rotationDegrees.get())
@@ -3523,7 +3579,9 @@
             ['rotationDegrees', { name: 'Rotation', store: rotationDegrees, min: 0, max: 360 }],
             ['minOverride', { name: 'Min override', store: minOverride, min: 0, max: 1 }],
             ['maxOverride', { name: 'Max override', store: maxOverride, min: 0, max: 1 }],
-            ['fuzzyLevel', { name: 'Fuzzy level', store: fuzzyLevel, min: 0, max: 100, limitMin: 0 }]
+            ['fuzzyLevel', { name: 'Fuzzy level', store: fuzzyLevel, min: 0, max: 100, limitMin: 0 }],
+            ['grainAmount', { name: 'Grain amount', store: filterStores.grainAmount, min: 0, max: 100, limitMin: 0 }],
+            ['ditherStrength', { name: 'Dither strength', store: filterStores.ditherStrength, min: 0, max: 100, limitMin: 0 }]
         ]);
         const animationSettingSelect = document.getElementById('animationSetting');
 
@@ -3555,7 +3613,11 @@
         animationSettingSelect.add(new Option('Zoom Flight', 'zoom-flight'));
         document.getElementById('addSettingAnimation').addEventListener('click', () => {
             if (animationSettingSelect.value === 'zoom-flight') flight.add();
-            else addSettingAnimation(animationSettingSelect.value);
+            else {
+                if (animationSettingSelect.value === 'ditherStrength') selectRenderMode('dither');
+                if (animationSettingSelect.value === 'grainAmount') selectRenderMode('grain');
+                addSettingAnimation(animationSettingSelect.value);
+            }
         });
 
         for (const [sliderId, buttonId, name] of [
@@ -3565,7 +3627,12 @@
             ['saturationAdjustInput', 'saturationAdjustDisplay', 'saturation'],
             ['luminosityAdjustInput', 'luminosityAdjustDisplay', 'luminosity'],
             ['equationSmoothing', 'equationSmoothingValue', 'smoothing'],
-            ['flightZoomSpeed', 'flightZoomSpeedDisplay', 'Zoom Flight speed']
+            ['flightZoomSpeed', 'flightZoomSpeedDisplay', 'Zoom Flight speed'],
+            ['grainAmountInput', 'grainAmountDisplay', 'grain amount'],
+            ['grainSizeInput', 'grainSizeDisplay', 'grain size'],
+            ['ditherSizeInput', 'ditherSizeDisplay', 'dither size'],
+            ['ditherLevelsInput', 'ditherLevelsDisplay', 'color levels'],
+            ['ditherStrengthInput', 'ditherStrengthDisplay', 'dither strength']
         ]) {
             const slider = document.getElementById(sliderId);
             const button = document.getElementById(buttonId);
@@ -3997,14 +4064,19 @@
         const tileInputs = tileKeys.filter(key => key !== 'renderMode').map(key => document.getElementById(key));
         tileSettings.subscribe(settings => {
             renderModeSelect.value = settings.renderMode;
-            document.getElementById('tileSettings').classList.toggle('hidden', settings.renderMode === 'continuous');
+            document.getElementById('tileSettings').classList.toggle('hidden', !TILE_MODES.includes(settings.renderMode));
+            document.getElementById('grainControls').hidden = settings.renderMode !== 'grain';
+            document.getElementById('ditherControls').hidden = settings.renderMode !== 'dither';
             for (const input of tileInputs) input.value = settings[input.id];
             document.getElementById('tileGap').max = tileGapLimit(settings.renderMode, settings.tileSize);
-            scheduleRepaint();
+            parameterControls.requestRepaint();
         });
-        renderModeSelect.addEventListener('change', () => {
-            tileSettings.set(normalizeTileSettings({ ...tileSettings.get(), renderMode: renderModeSelect.value }));
-        });
+        function selectRenderMode(renderMode) {
+            if (renderMode === tileSettings.get().renderMode) return;
+            filterStores.ditherMode.set('off');
+            tileSettings.set(normalizeTileSettings({ ...tileSettings.get(), renderMode }));
+        }
+        renderModeSelect.addEventListener('change', () => selectRenderMode(renderModeSelect.value));
         for (const input of tileInputs) {
             const commit = () => {
                 if (Number.isFinite(input.valueAsNumber)) {
@@ -4014,6 +4086,19 @@
             input.addEventListener('change', commit);
             input.addEventListener('keydown', event => {
                 if (event.key === 'Enter') input.blur();
+            });
+        }
+
+        // Render mode sliders
+        const filterUnits = { grainAmount: '%', grainSize: ' px', ditherSize: ' px', ditherLevels: '', ditherStrength: '%' };
+        for (const [key, unit] of Object.entries(filterUnits)) {
+            const input = document.getElementById(key + 'Input');
+            const store = filterStores[key];
+            input.addEventListener('input', () => store.set(input.valueAsNumber));
+            store.subscribe(value => {
+                input.value = value;
+                document.getElementById(key + 'Display').textContent = Number(value.toFixed(2)) + unit;
+                if (!applyingAnimation) parameterControls.requestRepaint();
             });
         }
 
@@ -4170,7 +4255,7 @@
         const ctx = canvas.getContext('2d');
 
         const flightLookKeys = ['combineMode', 'fuzzyLevel', 'colorMap', 'reverseColor', 'invertColor', 'colorStart',
-            'colorCycles', 'hueShiftDegrees', 'saturationPercent', 'luminosityPercent', 'minOverride', 'maxOverride', 'showAxes', ...tileKeys];
+            'colorCycles', 'hueShiftDegrees', 'saturationPercent', 'luminosityPercent', 'minOverride', 'maxOverride', 'showAxes', ...tileKeys, ...filterKeys];
         function prepareFlightPlayback(take) {
             const values = new Map();
             const scenes = new Map();
@@ -4771,6 +4856,7 @@
                 rotationDegrees: rotationDegrees.get(),
                 showAxes: showAxes.get(),
                 ...tileSettings.get(),
+                ...currentFilters(),
                 advancedMode: advancedMode.get(),
                 minOverride: minOverride.get(),
                 maxOverride: maxOverride.get(),
@@ -4851,9 +4937,11 @@
             if (configObj['showAxes'] !== null && typeof configObj['showAxes'] !== 'undefined') {
                 showAxes.set(configObj['showAxes']);
             }
-            if (legacy || Array.isArray(configObj.equations) || tileKeys.some(key => Object.hasOwn(configObj, key)) ||
-                Object.keys(CY_PARAM_MAP).some(key => Object.hasOwn(configObj, key))) {
-                tileSettings.set(normalizeTileSettings(configObj));
+            if (legacy || Array.isArray(configObj.equations) ||
+                [...tileKeys, ...filterKeys, ...Object.keys(CY_PARAM_MAP)].some(key => Object.hasOwn(configObj, key))) {
+                tileSettings.set(normalizeTileSettings({ ...configObj, renderMode: importedRenderMode(configObj) }));
+                const filters = normalizeFilterSettings(configObj);
+                for (const key of filterKeys) filterStores[key].set(filters[key]);
             }
             if (configObj['colorMap'] !== null && typeof configObj['colorMap'] !== 'undefined') {
                 colorMap.set(configObj['colorMap']);

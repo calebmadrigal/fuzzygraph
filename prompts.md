@@ -355,6 +355,14 @@ Add tiles to FuzzyGraph (/Users/caleb/Repos/fuzzygraph). Add a new Render Mode c
 
 Add triangle tiles. Bump to v5.3.1.
 
+## Prompt 57 (2026-12-25)
+
+Implement the Filters section as described, including grain, blue noise and ordered dithering, animation controls, and reusing the graph calculation when only filters change. Bump to v5.3.2.
+
+grain seems to work, but dither seems to do nothing.
+
+Add Ordered Dither (listed as just Dither) and Grain to the render mode dropdown (instead of having a separate filters section).
+
 
 TODO:
 * Cross-hairs circular orbit example: https://www.fuzzygraph.com/s/1c4e7f29d6b8

@@ -8,7 +8,8 @@ const math = create(all);
 import { COLOR_TABLE_SIZE, getGraphColormap } from './ga_color.js';
 import { compileEquationToGLSL, COMPLEX_GLSL } from './equation_glsl.js';
 import { calculateFractalCPU, createFractalFieldRenderer, fractalState, fractalView, parseFractalRow } from './fractal_rows.js';
-import { normalizeTileSettings, RENDER_MODES, tileSamplePixel, TILE_GLSL } from './tiles.js';
+import { normalizeTileSettings, TILE_MODES, tileSamplePixel, TILE_GLSL } from './tiles.js';
+import { DITHER_MODES, ditherThresholds, FILTER_GLSL, activeFilters } from './filters.js';
 import { combineEquationValues, DEFAULT_COMBINE_MODE, equationSmoothingExponent, RESIDUAL_LIMIT } from './equations.js';
 
 export const ZOOM_RATE = 1.5;
@@ -304,6 +305,7 @@ function ensureValueResources(gl, width, height) {
   if (!needsTex && sameSize) {
     return;
   }
+  glState.lastField = null;
   if (needsTex) {
     glState.valuesTex = gl.createTexture();
     glState.valueFbo = gl.createFramebuffer();
@@ -537,6 +539,7 @@ function evaluateFractalLayers(equations, mode, bounds, width, height, rotation,
 }
 
 export function calculateFuncForWindow(func, windowBounds, canvasWidth, canvasHeight, rotationRadians = 0, zoomLevel = 1, camera = boundsCamera(windowBounds)) {
+  glState.lastField = null;
   if (func._isFractal) {
     const view = fractalView(fractalState(func, zoomLevel), camera, rotationRadians, canvasWidth, canvasHeight);
     if (typeof document !== 'undefined') {
@@ -594,6 +597,7 @@ function canEvaluateEquationOnGPU(func) {
 
 export function calculateEquationsForWindow(equations, mode, bounds, width, height, rotation = 0, zoom = 1,
     camera = boundsCamera(bounds), fastFractals = false) {
+  glState.lastField = null;
   mode ??= DEFAULT_COMBINE_MODE;
   equations = equations.filter(row => row.weight !== 0);
   if (!equations.length) return { pixelValues: [], min: 0, max: 0, fromGPU: false };
@@ -866,6 +870,7 @@ void main() {
 
 const FRAG_SRC = `#version 300 es
 precision highp float;
+precision highp int;
 in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uValues;
@@ -878,6 +883,7 @@ uniform float uRawMax;
 uniform float uFuzzy;
 uniform float uAlpha;
 ${TILE_GLSL}
+${FILTER_GLSL}
 
 float transfer(float value) {
   if (uFuzzy >= 1.0) {
@@ -904,8 +910,8 @@ void main() {
   }
   float modified = transfer(value);
   float t = clamp((modified - uNormMin) / max(1e-6, uNormMax - uNormMin), 0.0, 1.0);
-  vec4 cmap = texture(uColormap, vec2(t, 0.5));
-  outColor = vec4(cmap.rgb * coverage, 1.0);
+  vec3 color = texture(uColormap, vec2(ditherValue(t), 0.5)).rgb;
+  outColor = vec4(applyGrain(color) * coverage, 1.0);
 }`;
 
 const glState = {
@@ -913,6 +919,8 @@ const glState = {
   program: null,
   evalPrograms: new Map(),
   displayGeneration: 0,
+  lastField: null,
+  ditherTexture: null,
   vao: null,
   valuesTex: null,
   valueFbo: null,
@@ -1006,7 +1014,31 @@ function uploadColormapTexture(colormapName, reverseColor, invertColor, colorSta
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, COLOR_TABLE_SIZE, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, lut);
 }
 
-function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMax, fuzzyValue, colormapName, reverseColor, invertColor, colorStart, colorCycles, hueShiftDegrees, saturationPercent, luminosityPercent, tileSettings) {
+function bindFilters(gl, filters) {
+  const mode = DITHER_MODES.indexOf(filters.ditherMode);
+  gl.uniform1f(gl.getUniformLocation(glState.program, 'uGrainAmount'), filters.grainAmount * 0.004);
+  gl.uniform1f(gl.getUniformLocation(glState.program, 'uGrainSize'), filters.grainSize);
+  gl.uniform1i(gl.getUniformLocation(glState.program, 'uDitherMode'), mode);
+  gl.uniform1f(gl.getUniformLocation(glState.program, 'uDitherSize'), filters.ditherSize);
+  gl.uniform1f(gl.getUniformLocation(glState.program, 'uDitherLevels'), filters.ditherLevels);
+  gl.uniform1f(gl.getUniformLocation(glState.program, 'uDitherStrength'), filters.ditherStrength / 100);
+  if (mode === 0 || filters.ditherStrength === 0) return;
+
+  gl.activeTexture(gl.TEXTURE2);
+  if (!glState.ditherTexture) {
+    glState.ditherTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, glState.ditherTexture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 64, 64, 0, gl.RG, gl.UNSIGNED_BYTE, ditherThresholds());
+  } else {
+    gl.bindTexture(gl.TEXTURE_2D, glState.ditherTexture);
+  }
+  gl.uniform1i(gl.getUniformLocation(glState.program, 'uDitherThresholds'), 2);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
+function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMax, fuzzyValue, colormapName, reverseColor, invertColor, colorStart, colorCycles, hueShiftDegrees, saturationPercent, luminosityPercent, tileSettings, filters) {
   ensureCanvasSize(canvasElem);
   const width = canvasElem.width;
   const height = canvasElem.height;
@@ -1045,12 +1077,13 @@ function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMa
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uFuzzy'), fuzzyValue);
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uAlpha'), 1.0);
   const { renderMode, tileSize, tileGap, tileRotation, tileOffsetX, tileOffsetY } = tileSettings;
-  gl.uniform1i(gl.getUniformLocation(glState.program, 'uTileMode'), RENDER_MODES.indexOf(renderMode));
+  gl.uniform1i(gl.getUniformLocation(glState.program, 'uTileMode'), TILE_MODES.indexOf(renderMode) + 1);
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uTileSize'), tileSize);
   gl.uniform1f(gl.getUniformLocation(glState.program, 'uTileGap'), tileGap);
   const angle = tileRotation * Math.PI / 180;
   gl.uniform2f(gl.getUniformLocation(glState.program, 'uTileRotation'), Math.cos(angle), Math.sin(angle));
   gl.uniform2f(gl.getUniformLocation(glState.program, 'uTileOffset'), tileOffsetX, tileOffsetY);
+  bindFilters(gl, filters);
 
   gl.viewport(0, 0, width, height);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -1061,8 +1094,23 @@ function renderToCanvas(canvasElem, pixelValues, rawMin, rawMax, normMin, normMa
   ctx2d.drawImage(glState.canvas, 0, 0, width, height);
 }
 
+// Snapshot mutable parameter values as well as the compiled equation identities.
+function fieldInputs(graph, width, height) {
+  const inputs = [width, height, graph.xCenter, graph.yCenter, graph.yHeight,
+    graph.zoom, graph.rotationRadians, graph.combineMode];
+  for (const row of graph.equationFunctions ?? [{ func: graph.equationFunction }]) {
+    const { func } = row;
+    inputs.push(func, row.weight, row.rotation, row.smoothing);
+    if (func._isFractal) {
+      const defaults = func.defaults;
+      inputs.push(defaults.defaultMax, defaults.defaultThreshold, defaults.defaultCRe, defaults.defaultCIm);
+    }
+    for (const name of func._parameterNames ?? []) inputs.push(func._parameterValues.get(name));
+  }
+  return inputs;
+}
+
 export function displayGraph(graphParams, canvasElem) {
-  glState.displayGeneration++;
   ensureCanvasSize(canvasElem);
   const canvasWidth = canvasElem.width;
   const canvasHeight = canvasElem.height;
@@ -1074,6 +1122,8 @@ export function displayGraph(graphParams, canvasElem) {
 
   const equations = graphParams.equationFunctions;
   if (equations?.length === 0) {
+    glState.lastField = null;
+    glState.displayGeneration++;
     delete canvasElem.dataset.fractalBackend;
     const context = canvasElem.getContext('2d');
     context.clearRect(0, 0, canvasWidth, canvasHeight);
@@ -1084,11 +1134,26 @@ export function displayGraph(graphParams, canvasElem) {
     return { pixelValues: [], min: 0, max: 0, fromGPU: false };
   }
   const camera = { x: graphParams.xCenter, y: graphParams.yCenter, height: graphParams.yHeight };
-  const pixelValues = equations
-    ? calculateEquationsForWindow(equations, graphParams.combineMode, windowBounds, canvasWidth, canvasHeight,
-      graphParams.rotationRadians, graphParams.zoom, camera, true)
-    : calculateFuncForWindow(graphParams.equationFunction, windowBounds, canvasWidth, canvasHeight,
-      graphParams.rotationRadians, graphParams.zoom, camera);
+  const filters = activeFilters(graphParams);
+  const inputs = fieldInputs(graphParams, canvasWidth, canvasHeight);
+  const previous = glState.lastField;
+  // The GPU has just one value texture. A different surface or a new evaluation
+  // replaces it, and a cached fractal hover sampler needs its original generation.
+  const reuse = previous?.canvas === canvasElem && !glState.gl.isContextLost() &&
+    inputs.length === previous.inputs.length && inputs.every((value, i) => Object.is(value, previous.inputs[i])) &&
+    Object.keys(filters).some(key => filters[key] !== previous.filters[key]);
+  let pixelValues;
+  if (reuse) {
+    pixelValues = previous.pixelValues;
+  } else {
+    glState.lastField = null;
+    glState.displayGeneration++;
+    pixelValues = equations
+      ? calculateEquationsForWindow(equations, graphParams.combineMode, windowBounds, canvasWidth, canvasHeight,
+        graphParams.rotationRadians, graphParams.zoom, camera, true)
+      : calculateFuncForWindow(graphParams.equationFunction, windowBounds, canvasWidth, canvasHeight,
+        graphParams.rotationRadians, graphParams.zoom, camera);
+  }
   if (pixelValues.backend) canvasElem.dataset.fractalBackend = pixelValues.backend;
   else delete canvasElem.dataset.fractalBackend;
 
@@ -1107,7 +1172,7 @@ export function displayGraph(graphParams, canvasElem) {
 
   const tileSettings = normalizeTileSettings(graphParams);
   renderToCanvas(canvasElem,
-      pixelValues['fromGPU'] ? null : pixelValues['pixelValues'],
+      reuse || pixelValues.fromGPU ? null : pixelValues.pixelValues,
       minVal,
       maxVal,
       normMin,
@@ -1121,14 +1186,15 @@ export function displayGraph(graphParams, canvasElem) {
       graphParams['hueShiftDegrees'] ?? 0,
       graphParams['saturationPercent'] ?? 0,
       graphParams['luminosityPercent'] ?? 0,
-      tileSettings);
+      tileSettings, filters);
+  glState.lastField = { canvas: canvasElem, inputs, filters, pixelValues };
 
   if (graphParams['showAxes']) {
     const windowBounds2 = calcWindowBounds(graphParams['xCenter'], graphParams['yCenter'], graphParams['yHeight'], canvasWidth, canvasHeight);
     drawAxes(canvasElem, graphParams['xCenter'], graphParams['yCenter'], windowBounds2['xMin'], windowBounds2['xMax'], windowBounds2['yMin'], windowBounds2['yMax']);
   }
 
-  if (tileSettings.renderMode !== 'continuous') {
+  if (TILE_MODES.includes(tileSettings.renderMode)) {
     // Keep the residual shown on hover consistent with the sampled tile color.
     const sourceSample = pixelValues.sample;
     return { ...pixelValues, sample(x, y) {

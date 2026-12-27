@@ -10,7 +10,10 @@ test('tile settings default to continuous and sanitize imported values', () => {
         tileRotation: 725, tileOffsetX: '3.5', tileOffsetY: Infinity}), {
         ...TILE_DEFAULTS, tileSize: 1, tileGap: 1, tileRotation: 5, tileOffsetX: 3.5
     });
-    assert.deepEqual(tileSamplePixel(7, 9, 100, 100, {renderMode: 'continuous'}), [7, 9]);
+    for (const renderMode of ['continuous', 'grain', 'dither']) {
+        assert.equal(normalizeTileSettings({renderMode}).renderMode, renderMode);
+        assert.deepEqual(tileSamplePixel(7, 9, 100, 100, {renderMode}), [7, 9]);
+    }
 });
 
 test('square tiles snap to the same center, including shifted and rotated grids', () => {

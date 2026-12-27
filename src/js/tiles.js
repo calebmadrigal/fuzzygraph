@@ -8,7 +8,8 @@ export const TILE_DEFAULTS = Object.freeze({
   tileOffsetY: 0
 });
 
-export const RENDER_MODES = ['continuous', 'square', 'hexagon', 'triangle'];
+export const TILE_MODES = ['square', 'hexagon', 'triangle'];
+export const RENDER_MODES = ['continuous', ...TILE_MODES, 'dither', 'grain'];
 const SQRT3 = Math.sqrt(3);
 
 function finiteNumber(value, fallback) {
@@ -40,7 +41,7 @@ export function normalizeTileSettings(config = {}) {
 // top-left-origin raster indices; the tile grid itself uses y up and CCW rotation.
 export function tileSamplePixel(x, y, width, height, settings) {
   const { renderMode, tileSize: s, tileGap, tileRotation, tileOffsetX, tileOffsetY } = normalizeTileSettings(settings);
-  if (renderMode === 'continuous') return [x, y];
+  if (!TILE_MODES.includes(renderMode)) return [x, y];
   const theta = tileRotation * Math.PI / 180;
   const c = Math.cos(theta), n = Math.sin(theta);
   const originX = width / 2 + tileOffsetX, originY = height / 2 + tileOffsetY;
