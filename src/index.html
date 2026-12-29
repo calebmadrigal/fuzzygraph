@@ -2988,7 +2988,7 @@
             try {
                 const tracks = selectedVideoTracks();
                 const plan = currentVideoPlan(tracks);
-                const timing = !isFlightVideo() && tracks.length > 1 ? ' Cycles use the longest selected animation.' : '';
+                const timing = !isFlightVideo() && tracks.length > 1 ? ' Each cycle is the shortest loop shared by all animations.' : '';
                 videoSummary.textContent = `${plan.width} × ${plan.height} · ${plan.totalFrames} frames · ${Number(plan.duration.toFixed(2))} s.${timing} MP4 when supported, otherwise WebM.`;
                 saveButton.disabled = false;
             } catch (error) {

@@ -263,15 +263,35 @@ test('animation endpoints can descend or match and survive sharing', () => {
     assert.deepEqual(shared.parameters.map(({ name, ...saved }) => createParameter(name, saved)), [descending, fixed]);
 });
 
-test('video plans use the longest selected track at the chosen frame rate', async () => {
+test('video plans repeat the shortest shared loop at the chosen frame rate', async () => {
     const { video_plan } = await import('../src/js/video.js');
     const tracks = [
         { steps: 15, speed: 10, mode: 'ping-pong' },
         { steps: 39, speed: 10, mode: 'reverse-repeat' }
     ];
-    assert.equal(video_plan(tracks, { width: 1280, height: 720, fps: 30, cycles: 2 }).totalFrames, 240);
+    assert.equal(video_plan(tracks, { width: 1280, height: 720, fps: 30, cycles: 2 }).totalFrames, 720);
     assert.equal(video_plan([{ steps: 4, speed: 8, mode: 'ping-pong-sine' }], { width: 1280, height: 720, fps: 30, cycles: 1 }).totalFrames, 30);
     assert.throws(() => video_plan([], { width: 1280, height: 720, fps: 30, cycles: 1 }), /Add an animation/);
+});
+
+test('shared video loops align playback modes, speeds and whole frames', async () => {
+    const { video_plan } = await import('../src/js/video.js');
+    const options = { width: 1280, height: 720, fps: 30, cycles: 1 };
+    const tracks = [
+        { steps: 60, speed: 30, mode: 'ping-pong-sine' },
+        { steps: 40, speed: 30, mode: 'ping-pong' }
+    ];
+    assert.equal(video_plan(tracks, options).duration, 8);
+    assert.equal(video_plan([
+        { steps: 9, speed: 2.5, mode: 'repeat' },
+        { steps: 15, speed: 5, mode: 'ping-pong' }
+    ], options).duration, 12);
+    const palette = { min: 0, max: 256, period: 256, steps: 4, speed: 12, mode: 'repeat' };
+    assert.equal(video_plan([palette, { ...palette, steps: 6 }], { ...options, fps: 25 }).totalFrames, 25);
+    assert.throws(() => video_plan([
+        { steps: 60, speed: 30, mode: 'repeat' },
+        { steps: 40, speed: 30, mode: 'repeat' }
+    ], { ...options, fps: 1 }), /shortest shared loop exceeds five minutes/);
 });
 
 test('video animations retain their individual playback phases and directions', async () => {

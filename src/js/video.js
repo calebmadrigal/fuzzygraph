@@ -31,12 +31,38 @@ export function flight_video_plan(recordedDuration, { width, height, fps }) {
     return { width, height, fps, totalFrames, framesPerCycle: 2 * fps, duration: totalFrames / fps };
 }
 
+function gcd(a, b) {
+    while (b !== 0n) [a, b] = [b, a % b];
+    return a;
+}
+
+function sharedLoopFrames(tracks, fps) {
+    let frames = 1n;
+    for (const track of tracks) {
+        // Express decimal speeds exactly, including scientific notation.
+        const [mantissa, exponent = '0'] = String(track.speed).split('e');
+        const [whole, fraction = ''] = mantissa.split('.');
+        const scale = fraction.length - Number(exponent);
+        const speed = BigInt(whole + fraction) * 10n ** BigInt(Math.max(0, -scale));
+        const cycle = BigInt(animationPeriod(track)) * BigInt(fps) * 10n ** BigInt(Math.max(0, scale));
+
+        // The reduced numerator is the first whole frame at a cycle boundary.
+        const trackFrames = cycle / gcd(cycle, speed);
+        frames = frames / gcd(frames, trackFrames) * trackFrames;
+        if (frames > BigInt(300 * fps)) {
+            throw new Error('The shortest shared loop exceeds five minutes. Adjust animation steps or speeds, or select one animation.');
+        }
+    }
+    return Number(frames);
+}
+
 export function video_plan(tracks, { width, height, fps, cycles }) {
     if (!tracks.length) throw new Error('Add an animation or equation constant to export a video.');
     validateVideoDimensions(width, height, fps);
     if (!Number.isInteger(cycles) || cycles < 1 || cycles > 300) throw new Error('Choose 1–300 cycles.');
-    const longest = Math.max(...tracks.map(track => animationPeriod(track) / track.speed));
-    const framesPerCycle = Math.max(1, Math.round(fps * longest));
+    const framesPerCycle = tracks.length === 1
+        ? Math.max(1, Math.round(fps * animationPeriod(tracks[0]) / tracks[0].speed))
+        : sharedLoopFrames(tracks, fps);
     const totalFrames = framesPerCycle * cycles;
     const duration = totalFrames / fps;
     if (duration > 300) throw new Error('Choose fewer cycles or a faster animation. Exports are limited to five minutes.');
